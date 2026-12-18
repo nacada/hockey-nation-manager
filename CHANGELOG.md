@@ -53,6 +53,20 @@ editor); "untested" means it passed static checks only.
   of other backgrounds; diverse nations (USA, Canada, UK, France, Brazil, Trinidad, Singapore...) get
   their real mixes. 22 looks profiles in all. Coaches, your manager and created players use their
   nation too. Existing saves keep the faces they have.
+- **Shot quality.** Every shot in national-team games is now low, medium or high danger. The
+  attacking unit's chance creation (playmaking 40%, hands 35%, speed 25%, plus Creator, Quick Hands,
+  Transition, Burner, Support badges) against the defending unit's suppression (awareness 45%,
+  speed 30%, compete 25%, plus Gap Control, Disruptor, Two-Way, Shot Disruptor, Anchor badges)
+  sets the mix. Base odds about 3% / 8% / 18%; shooter vs goalie counts more on the big chances.
+  Saved outside shots can leave rebounds (more against weaker goalies). Play-by-play now says
+  what kind of shot it was.
+- **Pressure meter.** A bar under the score swings toward whichever team is out-chancing the
+  other. Past the marks a team is pinned in: the pressing side gets more and better shots, the
+  pinned side can't change lines (and tires, so it defends worse) and lives on counters.
+- **Breakaways.** A loose skater can break in alone (about 0.4 per team a game, most of them off
+  long spells of pressure), weighted toward the fastest finishers on the ice.
+- Box score and scoreboard show high-danger chances and breakaways. Tuned to stay at about
+  3.1 goals and 34 shots per team and a .908 save % between even teams.
 
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,

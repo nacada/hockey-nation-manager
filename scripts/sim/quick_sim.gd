@@ -13,8 +13,19 @@ extends RefCounted
 ##   start_match / step (one slice) / sim_period / sim_to_end / box_score
 ## For background games, pass {"feed": false} to skip the play-by-play text.
 ##
-## Tuning (200-game test, even teams): 3.1 goals and 33 shots per team,
-## .905 save %, 3.0 power plays at 20.5%, 21% of games to overtime.
+## Shot quality: the units on the ice also decide WHERE shots come from. Each shot is
+## low, medium or high danger, rolled from the attackers' chance creation (playmaking,
+## hands, speed) against the defenders' suppression (awareness, speed, compete). The
+## tier sets the base odds; shooter vs goalie then matters more on the best chances.
+## Saves on outside shots can leave a rebound (a high-danger second chance).
+##
+## Pressure: a meter swings between the teams every slice. Out-chancing the other side
+## pushes it your way; past HEMMED the other team is pinned in: you get more shots and
+## better ones, they can't get a change, and they live on counters (breakaways).
+##
+## Tuning (model, even teams): 3.1 goals and 34 shots per team, .908 save %, 22% of
+## shots high-danger making 45% of goals, 0.4 breakaways a team, about 4 minutes a game
+## pinned in each way.
 
 const SLICE_SECONDS := 25.0
 const PERIOD_SECONDS := 1200.0
@@ -27,12 +38,46 @@ const BASE_SHOTS_PER_SEC := 30.5 / 3600.0
 const K_SHOT := 0.08
 ## Finishing: logit shift per 10 points of shooter-vs-goalie gap.
 const K_FINISH := 0.15
-## Base finishing; with goalies' badges, the floor below and nightly form the
-## real rate lands near 9%. (Tuned from 200-game tests.)
+## Base finishing (kept for the shootout).
 const BASE_GOAL_LOGIT := -2.337
+## ---- Shot quality ----------------------------------------------------------------
+## Low / medium / high danger: share of shots at an even matchup, how the share moves
+## per 10 points of creation-vs-suppression edge, base goal odds (logit), and how much
+## shooter-vs-goalie counts on that kind of shot.
+const TIER_SHARE := [0.50, 0.35, 0.15]
+const TIER_Q := [-0.35, 0.0, 0.45]
+const TIER_LOGIT := [-3.62, -2.47, -1.52]
+const TIER_FINISH := [0.6, 1.0, 1.4]
+const TIER_NAMES := ["low", "medium", "high"]
+## Power play and 3-on-3 chances are better (in 10-point edge units).
+const PP_QUALITY := 1.0
+const TWO_MAN_QUALITY := 1.8
+const THREE_ON_THREE_QUALITY := 1.0
+## Rebounds after saves on low/medium shots; weaker goalies give up more.
+const REBOUND_BASE := 0.05
+const REBOUND_PER_GOALIE_POINT := 0.003
+## ---- Pressure and counters ----------------------------------------------------------
+## Each slice: pressure = pressure x KEEP + PUSH x tanh(edge / 20) + noise.
+const PRESSURE_KEEP := 0.55
+const PRESSURE_PUSH := 0.25
+const PRESSURE_NOISE := 0.30
+## Past this, the other team is pinned in.
+const HEMMED := 0.55
+const HEMMED_SHOTS := 0.7
+const HEMMED_QUALITY := 1.5
+const HEMMED_AGAINST_SHOTS := 0.6
+## A pinned team can't get off the ice: most of their changes don't happen.
+const HEMMED_NO_CHANGE := 0.7
+## Breakaways: a small chance any slice, much more when you're pinned in and someone gets loose.
+const BREAKAWAY_BASE := 0.0025
+const BREAKAWAY_HEMMED := 0.02
+const BREAKAWAY_LOGIT := -1.0
+const BREAKAWAY_FINISH := 1.6
+## Tired defenders suppress less the longer a shift runs past 45 seconds.
+const LONG_SHIFT_FADE := 0.006
 ## ---- Volatility: things ratings don't decide --------------------------------
 ## Every shot has at least this chance to go in (deflections, bad bounces)...
-const FLUKE_GOAL_FLOOR := 0.015
+const FLUKE_GOAL_FLOOR := 0.01
 ## ...and the rest is the ratings contest, scaled into the remaining range.
 const CONTESTED_SHARE := 0.95
 ## Nightly form (in goal-logit units): a goalie can steal a game or get shelled,
@@ -94,6 +139,9 @@ const DEFENSE_BADGES := {"two_way_brain": 3.0, "disruptor": 2.5, "anchor": 3.0, 
 	"shot_disruptor": 2.5, "board_battler": 2.0, "support_engine": 1.0}
 const FINISH_BADGES := {"sniper": 4.5, "closer": 3.5, "quick_hands": 3.5, "net_driver": 2.5, "power_driver": 1.5}
 const PLAYMAKING_BADGES := {"creator": 4.0, "support_engine": 3.0, "transition_operator": 2.5, "quick_hands": 1.5}
+## Chance creation (playmaking, hands, speed) and suppression (awareness, speed, compete).
+const CREATE_BADGES := {"creator": 3.5, "quick_hands": 2.5, "transition_operator": 2.5, "burner": 2.5, "support_engine": 2.0}
+const SUPPRESS_BADGES := {"gap_control": 3.5, "disruptor": 3.0, "two_way_brain": 2.5, "shot_disruptor": 2.5, "anchor": 2.0}
 const GOALIE_BADGES := {"puck_reader": 4.0, "big_save": 5.0, "scrambler": 3.5}
 const FACEOFF_BADGES := {"creator": 2.0, "quick_hands": 1.5, "two_way_brain": 1.0}
 
@@ -125,6 +173,9 @@ static func player_ratings(p) -> Dictionary:
 		"finish": hands * 0.70 + creativity * 0.15 + compete * 0.15 + _badge_points(p, FINISH_BADGES),
 		"playmaking": creativity * 0.50 + awareness * 0.35 + hands * 0.15 + _badge_points(p, PLAYMAKING_BADGES),
 		"faceoff": hands * 0.45 + strength * 0.30 + awareness * 0.25 + _badge_points(p, FACEOFF_BADGES),
+		"create": creativity * 0.40 + hands * 0.35 + speed * 0.25 + _badge_points(p, CREATE_BADGES),
+		"suppress": awareness * 0.45 + speed * 0.30 + compete * 0.25 + _badge_points(p, SUPPRESS_BADGES),
+		"speed": speed,
 		"discipline": _discipline(p)
 	}
 	var fight := _fight_profile(p)
@@ -244,6 +295,9 @@ class Game:
 	var assist_w := PackedFloat32Array()
 	var goalie_r := PackedFloat32Array()
 	var form := PackedFloat32Array()
+	var create := PackedFloat32Array()
+	var supp := PackedFloat32Array()
+	var spd := PackedFloat32Array()
 	# player stats
 	var g := PackedInt32Array()
 	var a := PackedInt32Array()
@@ -273,6 +327,13 @@ class Game:
 	var unit_off := PackedFloat32Array([50.0, 50.0])
 	var unit_def := PackedFloat32Array([50.0, 50.0])
 	var unit_disc := PackedFloat32Array([1.0, 1.0])
+	var unit_create := PackedFloat32Array([50.0, 50.0])
+	var unit_supp := PackedFloat32Array([50.0, 50.0])
+	# Pressure meter: + = home pressing, - = away pressing (-1..1).
+	var pressure := 0.0
+	var t_hd := PackedInt32Array([0, 0])
+	var t_breakaways := PackedInt32Array([0, 0])
+	var t_hemmed := PackedFloat32Array([0.0, 0.0])
 	var unit_center := PackedInt32Array([-1, -1])
 	var fwd_line := PackedInt32Array([0, 0])
 	var def_pair := PackedInt32Array([0, 0])
@@ -399,6 +460,9 @@ func _add_slot(gm: Game, p, s: int) -> void:
 	gm.shot_w.append(float(r.get("shot_w", 0.0)))
 	gm.assist_w.append(float(r.get("assist_w", 0.0)))
 	gm.goalie_r.append(float(r.get("goalie", 0.0)))
+	gm.create.append(float(r.get("create", 50.0)))
+	gm.supp.append(float(r.get("suppress", 50.0)))
+	gm.spd.append(float(r.get("speed", 50.0)))
 	gm.form.append(_rng.randfn(0.0, GOALIE_NIGHT_SD if goalie else SHOOTER_NIGHT_SD))
 	# Packed arrays are values in GDScript, so each one is appended directly.
 	gm.g.append(0)
@@ -511,9 +575,11 @@ func _play_slice(gm: Game) -> void:
 	gm.slices += 1
 	_update_goalie_pulls(gm, slice_start)
 
+	_update_pressure(gm, seconds)
+
 	# Most slices have 0-1 events; collect (time, kind, side) and play them in order.
 	var times := PackedFloat32Array()
-	var kinds := PackedInt32Array()   # 0 = shot, 1 = penalty, 2 = fight
+	var kinds := PackedInt32Array()   # 0 = shot, 1 = penalty, 2 = fight, 3 = breakaway
 	var sides := PackedInt32Array()
 	# Fights happen at even strength in regulation, mostly when a willing player is out.
 	if gm.strength[0] == 5 and gm.strength[1] == 5 and gm.period <= REGULATION_PERIODS:
@@ -535,6 +601,13 @@ func _play_slice(gm: Game) -> void:
 			times.append(_rng.randf() * seconds)
 			kinds.append(0)
 			sides.append(s)
+		# Counters: someone gets loose behind the defence (most of all when pinned in).
+		if gm.strength[s] >= gm.strength[1 - s] and gm.goalie_pulled[1 - s] == 0:
+			var chance := BREAKAWAY_BASE + (BREAKAWAY_HEMMED if _pressure_for(gm, 1 - s) > HEMMED else 0.0)
+			if _rng.randf() < chance * seconds / SLICE_SECONDS:
+				times.append(_rng.randf() * seconds)
+				kinds.append(3)
+				sides.append(s)
 	var count := times.size()
 	if count > 0:
 		var order := range(count)
@@ -544,7 +617,9 @@ func _play_slice(gm: Game) -> void:
 			if gm.phase != "in_play":
 				break
 			var at := slice_start - times[idx]
-			if kinds[idx] == 2:
+			if kinds[idx] == 3:
+				_breakaway(gm, sides[idx], at)
+			elif kinds[idx] == 2:
 				_fight(gm, at)
 			elif kinds[idx] == 1:
 				_call_penalty(gm, sides[idx], at)
@@ -579,6 +654,11 @@ func _expected_shots(gm: Game, s: int, seconds: float) -> float:
 		lam *= gm.momentum[s]
 	if gm.goalie_pulled[s] == 1:
 		lam *= EXTRA_ATTACKER_SHOT_MULT
+	var press := _pressure_for(gm, s)
+	if press > HEMMED:
+		lam *= 1.0 + HEMMED_SHOTS * (press - HEMMED) / (1.0 - HEMMED) + 0.15
+	elif -press > HEMMED:
+		lam *= HEMMED_AGAINST_SHOTS
 	if s == 0:
 		lam *= HOME_SHOT_MULT
 	if gm.period == REGULATION_PERIODS:
@@ -604,24 +684,139 @@ func _take_shot(gm: Game, s: int, at: float) -> void:
 		elif gm.with_feed:
 			_feed(gm, "shot", s, "%s fires at the empty net and misses." % _name(gm, shooter), at)
 		return
-	var goalie_rating := 55.0 if goalie < 0 else gm.goalie_r[goalie]
-	var logit := BASE_GOAL_LOGIT + K_FINISH * (gm.fin[shooter] - goalie_rating) / 10.0 + gm.form[shooter]
-	if goalie >= 0:
-		logit -= gm.form[goalie]
-		gm.sa[goalie] += 1
+	var tier := _shot_tier(gm, s)
+	if _resolve_shot(gm, s, shooter, goalie, tier, at):
+		return
+	# An outside shot that's saved can leave a rebound for someone else.
+	if tier < 2 and goalie >= 0 and gm.phase == "in_play":
+		var rebound := REBOUND_BASE + REBOUND_PER_GOALIE_POINT * maxf(0.0, 70.0 - gm.goalie_r[goalie])
+		if _rng.randf() < rebound:
+			var second := _pick(gm.unit[s], gm.shot_w, shooter)
+			if second >= 0:
+				gm.t_shots[s] += 1
+				gm.shots[second] += 1
+				_resolve_shot(gm, s, second, goalie, 2, at, "rebound")
+
+
+## Low (0), medium (1) or high (2) danger, from creation vs suppression, the
+## situation and pressure.
+func _shot_tier(gm: Game, s: int) -> int:
+	var o := 1 - s
+	var q := (gm.unit_create[s] - gm.unit_supp[o] * _fatigue(gm, o)) / 10.0
 	var mine := gm.strength[s]
 	var theirs := gm.strength[o]
 	if mine > theirs:
-		logit += TWO_MAN_GOAL_LOGIT if mine - theirs >= 2 else PP_GOAL_LOGIT
+		q += TWO_MAN_QUALITY if mine - theirs >= 2 else PP_QUALITY
 	elif mine == 3 and theirs == 3:
-		logit += THREE_ON_THREE_GOAL_LOGIT
-	if _rng.randf() < FLUKE_GOAL_FLOOR + CONTESTED_SHARE / (1.0 + exp(-logit)):
+		q += THREE_ON_THREE_QUALITY
+	var press := _pressure_for(gm, s)
+	if press > HEMMED:
+		q += HEMMED_QUALITY * press
+	var weights: Array = []
+	var total := 0.0
+	for t in range(3):
+		var w := float(TIER_SHARE[t]) * exp(float(TIER_Q[t]) * q)
+		weights.append(w)
+		total += w
+	var roll := _rng.randf() * total
+	for t in range(3):
+		roll -= float(weights[t])
+		if roll <= 0.0:
+			return t
+	return 2
+
+
+## One shot at a goalie: true if it went in.
+func _resolve_shot(gm: Game, s: int, shooter: int, goalie: int, tier: int, at: float, how: String = "") -> bool:
+	var goalie_rating := 55.0 if goalie < 0 else gm.goalie_r[goalie]
+	var finish_k := K_FINISH * (BREAKAWAY_FINISH if how == "breakaway" else float(TIER_FINISH[tier]))
+	var logit := (BREAKAWAY_LOGIT if how == "breakaway" else float(TIER_LOGIT[tier])) \
+		+ finish_k * (gm.fin[shooter] - goalie_rating) / 10.0 + gm.form[shooter]
+	if goalie >= 0:
+		logit -= gm.form[goalie]
+		gm.sa[goalie] += 1
+	if tier == 2:
+		gm.t_hd[s] += 1
+		# A big chance swings the play.
+		gm.pressure = clampf(gm.pressure + (0.12 if s == 0 else -0.12), -1.0, 1.0)
+	if _rng.randf() < FLUKE_GOAL_FLOOR + (1.0 - FLUKE_GOAL_FLOOR) / (1.0 + exp(-logit)):
+		if gm.with_feed and how != "":
+			_feed(gm, "info", s, "%s %s!" % [_name(gm, shooter), "buries the rebound" if how == "rebound" else "scores on the breakaway"], at)
 		_score_goal(gm, s, shooter, goalie, at, false)
-		return
+		gm.pressure = 0.0
+		return true
 	if goalie >= 0:
 		gm.sv[goalie] += 1
 	if gm.with_feed:
-		_feed(gm, "shot", s, "%s shot, saved by %s." % [_name(gm, shooter), _name(gm, goalie) if goalie >= 0 else "the goalie"], at)
+		_feed(gm, "shot", s, _shot_text(gm, shooter, goalie, tier, how), at)
+	return false
+
+
+func _shot_text(gm: Game, shooter: int, goalie: int, tier: int, how: String) -> String:
+	var keeper := _name(gm, goalie) if goalie >= 0 else "the goalie"
+	if how == "rebound":
+		return "%s jumps on the rebound, but %s scrambles across." % [_name(gm, shooter), keeper]
+	if how == "breakaway":
+		return "%s is in alone... %s stops him!" % [_name(gm, shooter), keeper]
+	var texts: Array = []
+	match tier:
+		0:
+			texts = ["%s fires from the point, %s sees it all the way.", "%s wrister from the outside, easy for %s.",
+				"%s tries a bad-angle shot; %s covers up."]
+		1:
+			texts = ["%s snap shot from the circle, saved by %s.", "%s one-timer from the top of the circle, %s with the glove.",
+				"%s shot through traffic, %s finds it."]
+		_:
+			texts = ["%s alone in the slot... robbed by %s!", "%s one-timer backdoor, %s goes post to post!",
+				"%s backhand in tight, %s gets the pad on it!"]
+	return String(texts[_rng.randi_range(0, texts.size() - 1)]) % [_name(gm, shooter), keeper]
+
+
+## A breakaway: the quickest of the unit (weighted by speed and finishing) goes in alone.
+func _breakaway(gm: Game, s: int, at: float) -> void:
+	var o := 1 - s
+	var weights := PackedFloat32Array()
+	weights.resize(gm.players.size())
+	for i in gm.unit[s]:
+		weights[i] = maxf(1.0, gm.spd[i] - 40.0) * maxf(1.0, gm.fin[i] - 40.0) * (0.3 if gm.is_d[i] == 1 else 1.0)
+	var skater := _pick(gm.unit[s], weights, -1)
+	if skater < 0:
+		return
+	var goalie := _goalie(gm, o)
+	gm.t_breakaways[s] += 1
+	gm.t_shots[s] += 1
+	gm.shots[skater] += 1
+	if gm.with_feed:
+		_feed(gm, "info", s, "Turnover! %s breaks away!" % _name(gm, skater), at)
+	if not _resolve_shot(gm, s, skater, goalie, 2, at, "breakaway"):
+		# The counter takes the sting out of the pressure.
+		gm.pressure *= 0.5
+
+
+## How much side s is pressing (0..1; negative when it's being pressed).
+func _pressure_for(gm: Game, s: int) -> float:
+	return gm.pressure if s == 0 else -gm.pressure
+
+
+## Defenders who've been out too long suppress less.
+func _fatigue(gm: Game, s: int) -> float:
+	return clampf(1.0 - LONG_SHIFT_FADE * maxf(0.0, gm.shift_f[s] - FORWARD_SHIFT), 0.7, 1.0)
+
+
+## The pressure meter moves toward whoever is out-chancing the other side.
+func _update_pressure(gm: Game, seconds: float) -> void:
+	var edge := (gm.unit_create[0] - gm.unit_supp[1] * _fatigue(gm, 1)) - (gm.unit_create[1] - gm.unit_supp[0] * _fatigue(gm, 0))
+	var k := seconds / SLICE_SECONDS
+	var before := gm.pressure
+	gm.pressure = clampf(gm.pressure * pow(PRESSURE_KEEP, k) + PRESSURE_PUSH * k * tanh(edge / 20.0) + _rng.randfn(0.0, PRESSURE_NOISE * sqrt(k)), -1.0, 1.0)
+	for s in range(2):
+		if _pressure_for(gm, s) > HEMMED:
+			gm.t_hemmed[s] += seconds
+	if gm.with_feed:
+		var now_side := 0 if gm.pressure > HEMMED else (1 if gm.pressure < -HEMMED else -1)
+		var was_side := 0 if before > HEMMED else (1 if before < -HEMMED else -1)
+		if now_side >= 0 and now_side != was_side:
+			_feed(gm, "info", now_side, "%s have %s hemmed in their own end!" % [String(gm.names[now_side]), String(gm.names[1 - now_side])], gm.clock)
 
 
 func _score_goal(gm: Game, s: int, shooter: int, goalie: int, at: float, empty_net: bool) -> void:
@@ -895,12 +1090,16 @@ func _build_units(gm: Game) -> void:
 		var off := 0.0
 		var dfn := 0.0
 		var dis := 0.0
+		var cre := 0.0
+		var sup := 0.0
 		var center := -1
 		var fallback := -1
 		for i in unit:
 			off += gm.off[i]
 			dfn += gm.dfn[i]
 			dis += gm.disc[i]
+			cre += gm.create[i]
+			sup += gm.supp[i]
 			if center < 0 and gm.is_c[i] == 1:
 				center = i
 			if fallback < 0 and gm.is_d[i] == 0:
@@ -909,6 +1108,8 @@ func _build_units(gm: Game) -> void:
 		gm.unit_off[s] = (off / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_off[s]
 		gm.unit_def[s] = (dfn / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_def[s]
 		gm.unit_disc[s] = dis / n if not unit.is_empty() else 1.0
+		gm.unit_create[s] = (cre / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_off[s]
+		gm.unit_supp[s] = (sup / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_def[s]
 		if center < 0:
 			center = fallback if fallback >= 0 else (unit[0] if not unit.is_empty() else -1)
 		gm.unit_center[s] = center
@@ -945,6 +1146,9 @@ func _change_lines(gm: Game) -> void:
 				gm.shift_f[s] = 0.0
 				gm.shift_d[s] = 0.0
 				changed = true
+			continue
+		# Pinned in your own end: you can't get off the ice.
+		if _pressure_for(gm, s) < -HEMMED and _rng.randf() < HEMMED_NO_CHANGE:
 			continue
 		if gm.shift_f[s] >= FORWARD_SHIFT:
 			gm.fwd_line[s] = _next_group(gm.line_toi[s], LINE_SHARES, gm.fwd_line[s])
@@ -1018,6 +1222,7 @@ func _start_next_period(gm: Game) -> void:
 	var three_on_three := overtime and gm.overtime == "shootout"
 	gm.clock = OT_SECONDS if three_on_three else PERIOD_SECONDS
 	gm.phase = "in_play"
+	gm.pressure = 0.0
 	if gm.with_feed:
 		for i in range(gm.energy.size()):
 			gm.energy[i] = minf(100.0, gm.energy[i] + 45.0)
@@ -1100,7 +1305,9 @@ func _sync(m: Dictionary) -> void:
 	m["team_stats"] = {}
 	for s in range(2):
 		m["team_stats"][SIDES[s]] = {"shots": gm.t_shots[s], "pp_goals": gm.t_pp_goals[s], "pp_opps": gm.t_pp_opps[s],
-			"pim": gm.t_pim[s], "fow": gm.t_fow[s]}
+			"pim": gm.t_pim[s], "fow": gm.t_fow[s], "high_danger": gm.t_hd[s], "breakaways": gm.t_breakaways[s],
+			"pinned_in": int(round(gm.t_hemmed[1 - s]))}
+	m["pressure"] = gm.pressure
 	var units := {"home": [], "away": []}
 	for s in range(2):
 		for i in gm.unit[s]:
@@ -1142,6 +1349,7 @@ func box_score(m: Dictionary) -> Dictionary:
 		var ts: Dictionary = m["team_stats"][side]
 		teams[side] = {"name": String(m["names"][side]), "goals": int(m["sim"]["score"][side]), "shots": int(ts["shots"]),
 			"pp": "%d/%d" % [int(ts["pp_goals"]), int(ts["pp_opps"])], "pim": int(ts["pim"]), "fow": int(ts["fow"]),
+			"high_danger": int(ts.get("high_danger", 0)), "breakaways": int(ts.get("breakaways", 0)),
 			"skaters": skaters, "goalies": goalies}
 	return {"teams": teams, "goals": m["goals"], "penalties": m["penalties"], "shootout": m["shootout"], "status": period_label(m)}
 

@@ -40,6 +40,7 @@ var _home_score: Label
 var _clock: Label
 var _situation: Label
 var _shots: Label
+var _pressure: PressureBar
 var _live_button: Button
 var _speed_button: Button
 var _period_button: Button
@@ -126,6 +127,8 @@ func _build() -> void:
 	board_box.add_child(_situation)
 	_shots = _centered(_label("", 15, INK_DIM))
 	board_box.add_child(_shots)
+	_pressure = PressureBar.new()
+	board_box.add_child(_pressure)
 
 	# Controls.
 	var controls := GridContainer.new()
@@ -280,7 +283,9 @@ func _refresh() -> void:
 	_home_score.text = str(int(score["home"]))
 	_clock.text = _sim.period_label(_match)
 	_situation.text = _sim.strength_text(_match) if String(_match["phase"]) == "in_play" else ""
-	_shots.text = "Shots  %d  –  %d" % [int(ts["away"]["shots"]), int(ts["home"]["shots"])]
+	_shots.text = "Shots  %d  –  %d   ·   Chances  %d  –  %d" % [int(ts["away"]["shots"]), int(ts["home"]["shots"]),
+		int(ts["away"].get("high_danger", 0)), int(ts["home"].get("high_danger", 0))]
+	_pressure.pressure = float(_match.get("pressure", 0.0))
 	if _tab == "box":
 		_render_box()
 	_update_controls()
@@ -343,8 +348,8 @@ func _render_box() -> void:
 	for side in ["away", "home"]:
 		var t: Dictionary = box["teams"][side]
 		lines.append("")
-		lines.append("[b][color=%s]%s[/color][/b]   %d goals · %d shots · PP %s · %d PIM" % [GOAL_COLOR, String(t["name"]),
-			int(t["goals"]), int(t["shots"]), String(t["pp"]), int(t["pim"])])
+		lines.append("[b][color=%s]%s[/color][/b]   %d goals · %d shots · %d high-danger · %d breakaways · PP %s · %d PIM" % [GOAL_COLOR, String(t["name"]),
+			int(t["goals"]), int(t["shots"]), int(t.get("high_danger", 0)), int(t.get("breakaways", 0)), String(t["pp"]), int(t["pim"])])
 		var skaters: Array = (t["skaters"] as Array).duplicate()
 		skaters.sort_custom(func(x, y) -> bool:
 			var px := int(x["g"]) + int(x["a"])

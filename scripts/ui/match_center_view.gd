@@ -60,6 +60,7 @@ var _home_score: Label
 var _clock_label: Label
 var _situation_label: Label
 var _shots_label: Label
+var _pressure: PressureBar
 var _play_button: Button
 var _speed_pick: OptionButton
 var _step_buttons: Array = []
@@ -156,6 +157,8 @@ func _build() -> void:
 	middle.add_child(_clock_label)
 	middle.add_child(_situation_label)
 	middle.add_child(_shots_label)
+	_pressure = PressureBar.new()
+	middle.add_child(_pressure)
 	_home_score = _text("0", 36, ACCENT)
 	_home_name = _text("Home", 19, INK)
 	_home_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -352,6 +355,7 @@ func _refresh() -> void:
 	_clock_label.text = _engine.period_label(_match)
 	_situation_label.text = _engine.strength_text(_match) if String(_match["phase"]) == "in_play" else ""
 	_shots_label.text = "Shots  %d  –  %d" % [int(ts["away"]["shots"]), int(ts["home"]["shots"])]
+	_pressure.pressure = float(_match.get("pressure", 0.0))
 	_refresh_tab()
 	_update_controls()
 
