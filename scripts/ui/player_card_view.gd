@@ -11,6 +11,7 @@ const BadgeLibraryScript = preload("res://scripts/sim/badge_library.gd")
 
 ## Emitted by the Close button (the popup holding the card should hide itself).
 signal close_requested
+signal edit_requested(player)
 
 const GOLD := Color(0.80, 0.64, 0.32)
 const GOLD_DIM := Color(0.55, 0.44, 0.24)
@@ -113,6 +114,10 @@ func _build() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_bar.add_child(spacer)
+	var edit_button := Button.new()
+	edit_button.text = "Edit"
+	edit_button.pressed.connect(func() -> void: edit_requested.emit(_player))
+	top_bar.add_child(edit_button)
 	var close_button := Button.new()
 	close_button.text = "Close  (Esc)"
 	close_button.pressed.connect(func() -> void: close_requested.emit())

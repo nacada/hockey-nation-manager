@@ -299,6 +299,9 @@ class Game:
 	var t_fights := 0
 	# Heated rivalries: up to twice the fights.
 	var fight_mult := 1.0
+	# Head coach effect per side: offence and defence multipliers.
+	var coach_off := PackedFloat32Array([1.0, 1.0])
+	var coach_def := PackedFloat32Array([1.0, 1.0])
 	var goalie_index := PackedInt32Array([0, 0])
 	var goalie_pulled := PackedByteArray([0, 0])
 	var period := 1
@@ -327,6 +330,14 @@ func start_match(home_name: String, home_players: Array, away_name: String, away
 	# Tournament games: Clutch players rise, chokers shrink.
 	gm.big_game = bool(options.get("big_game", false))
 	gm.fight_mult = 1.0 + clampf(float(options.get("rivalry_heat", 0.0)), 0.0, 100.0) / 100.0
+	if options.has("home_coach") or options.has("away_coach"):
+		var fights := 1.0
+		for s in range(2):
+			var effect := Coaches.game_effect(options.get(SIDES[s] + "_coach", {}), gm.big_game)
+			gm.coach_off[s] = float(effect["off"])
+			gm.coach_def[s] = float(effect["def"])
+			fights = maxf(fights, float(effect["fights"]))
+		gm.fight_mult *= fights
 	gm.clock = PERIOD_SECONDS
 	var slot_of := {}
 	for s in range(2):
@@ -895,8 +906,8 @@ func _build_units(gm: Game) -> void:
 			if fallback < 0 and gm.is_d[i] == 0:
 				fallback = i
 		var n := float(maxi(1, unit.size()))
-		gm.unit_off[s] = (off / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus)
-		gm.unit_def[s] = (dfn / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus)
+		gm.unit_off[s] = (off / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_off[s]
+		gm.unit_def[s] = (dfn / n if not unit.is_empty() else 50.0) * (1.0 + chem_bonus) * gm.coach_def[s]
 		gm.unit_disc[s] = dis / n if not unit.is_empty() else 1.0
 		if center < 0:
 			center = fallback if fallback >= 0 else (unit[0] if not unit.is_empty() else -1)

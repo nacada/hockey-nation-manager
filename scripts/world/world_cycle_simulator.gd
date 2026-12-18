@@ -68,8 +68,11 @@ func advance_world_month(world_state: Dictionary, player_pool: Array, country_da
 	_country_db_ref = country_database
 	var year := int(world_state.get("year", 2026))
 	var month := int(world_state.get("month", 1))
+	# Head coaches and the federation's books (before tournaments, which use the coaches).
+	var staff_news := _process_staff_and_money(world_state, country_database, month)
 	var month_report := {
 		"year": year,
+		"staff_news": staff_news,
 		"month": month,
 		"month_name": MONTH_NAMES[clampi(month, 1, 12)],
 		# National programs first (camps), then friendlies and league development.
@@ -106,6 +109,8 @@ func advance_world_month(world_state: Dictionary, player_pool: Array, country_da
 		month_report["development_report"] = _develop_players_for_year(player_pool, year - 1)
 		# Budgets follow registration fees, interest follows participation, AI nations build.
 		_process_infrastructure_year(world_state, country_database, year - 1)
+		# Your federation: the books close, the board sets next year's goals and budget.
+		month_report["staff_news"].append_array(_federation_year_end(world_state, country_database, year - 1))
 		# Old players retire and each nation's new 15-year-olds arrive, shaped by its ideal.
 		month_report["intake_report"] = _process_retirements_and_intake(player_pool, country_database)
 		month_report["intake_report"]["youth_topped_up"] = ensure_youth_teams(player_pool, country_database)
@@ -237,8 +242,19 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 			if String(k).begins_with(prefix) and not bool(results[k].get("skipped", false)):
 				played[String(results[k]["division"])] = results[k]["order"]
 				meetings.append_array(results[k].get("meetings", []))
+		var my_div := InternationalDivisions.division_of(world_state, tid, managed) if managed != "" else ""
 		var lower := InternationalDivisions.play_lower(world_state, tid, strengths, _rng, played, meetings)
 		news.append_array(InternationalDivisions.apply_movement(world_state, tid, top_order, lower, year, managed))
+		# The board looks at how you did; prize money and travel go through the books.
+		if my_div != "":
+			var order: Array = top_order if my_div == "top" else (lower.get(my_div, []) as Array)
+			var place := order.find(managed) + 1
+			if place > 0:
+				var defs_all := TournamentDatabase.divisions_of(tid)
+				var my_after := InternationalDivisions.division_of(world_state, tid, managed)
+				var moved := _div_index(defs_all, my_after) - _div_index(defs_all, my_div)
+				news.append_array(Federation.tournament_result(world_state, tid, my_div, place, order.size(), moved < 0, moved > 0,
+					_managed_core_budget(managed)))
 		overall = InternationalDivisions.overall_order(tid, top_order, lower)
 		if tid == "worlds":
 			var defs := TournamentDatabase.divisions_of(tid)
@@ -257,6 +273,9 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 			if managed != "":
 				var rank: int = _country_db_ref.get_current_rank(managed)
 				news.append("World ranking after the %s: %s is %d%s." % [String(t["name"]), managed, rank, _rank_suffix(rank)])
+		if tid == "olympics" and managed != "" and top_order.has(managed):
+			news.append_array(Federation.tournament_result(world_state, tid, "top", top_order.find(managed) + 1, top_order.size(),
+				false, false, _managed_core_budget(managed)))
 		var medals: Array = report.get("medals", [])
 		for i in range(medals.size()):
 			var n := String(medals[i])
@@ -277,6 +296,12 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 	return news
 
 
+func _managed_core_budget(managed: String) -> float:
+	if _country_db_ref == null:
+		return 0.25
+	return float(_country_db_ref.get_country_ref(managed).get("program_finances", {}).get("annual_budget", 0.25))
+
+
 func _div_index(defs: Array, id: String) -> int:
 	for i in range(defs.size()):
 		if String(defs[i]["division_id"]) == id:
@@ -295,8 +320,56 @@ func set_country_database(country_database) -> void:
 	_country_db_ref = country_database
 
 
+## A new career (or an older save): divisions placed, coaches hired, the federation's
+## books opened and the board's first goals set.
+func setup_management(world_state: Dictionary, country_database) -> void:
+	_country_db_ref = country_database
+	for tid in ["worlds", "wjc", "u18_worlds"]:
+		InternationalDivisions.ensure(world_state, tid, _ranked_nations([]))
+	Coaches.seed(world_state, country_database, _rng)
+	Coaches.map(world_state)
+	var managed := String(world_state.get("managed_nation", ""))
+	if managed != "" and not bool(Federation.data(world_state).get("started", false)):
+		Federation.ensure(world_state, country_database.get_country_ref(managed))
+		Federation.set_goals(world_state, managed)
+
+
 func tournament_runner() -> TournamentRunner:
 	return _tournaments
+
+
+## Coaches (salaries; the July market) and the managed federation's monthly books.
+func _process_staff_and_money(world_state: Dictionary, country_database, month: int) -> Array:
+	var managed := String(world_state.get("managed_nation", ""))
+	Coaches.seed(world_state, country_database, _rng)
+	var news: Array = []
+	if managed != "":
+		var country: Dictionary = country_database.get_country_ref(managed)
+		var fed := Federation.data(world_state)
+		if not bool(fed.get("started", false)):
+			Federation.ensure(world_state, country)
+			Federation.set_goals(world_state, managed)
+		Federation.monthly(world_state, country)
+	news.append_array(Coaches.monthly(world_state, country_database, _rng, month, managed))
+	_tournaments.coach_map = Coaches.map(world_state)
+	return news
+
+
+## After December, for the managed nation: next year's budget from the board, results and fees.
+func _federation_year_end(world_state: Dictionary, country_database, year: int) -> Array:
+	var managed := String(world_state.get("managed_nation", ""))
+	if managed == "":
+		return []
+	var country: Dictionary = country_database.get_country_ref(managed)
+	var finances: Dictionary = country.get("program_finances", {})
+	var core := float(finances.get("annual_budget", 0.25))
+	var fed := Federation.data(world_state)
+	var budget := Federation.year_end(world_state, managed, year, core)
+	finances["annual_budget"] = snappedf(budget, 0.01)
+	Federation.set_goals(world_state, managed)
+	return ["%d books closed: $%.2fM in the bank. The board is %s; next year's budget is $%.2fM (was $%.2fM before results)." % [
+		year, float(fed["balance"]), Federation.mood(float(fed["confidence"])).to_lower(), budget, core],
+		"New goals for %d are on the Federation page." % (year + 1)]
 
 
 ## Results of the managed nation's lower-division and Olympic qualification tournaments,
@@ -382,6 +455,8 @@ func begin_user_tournament(world_state: Dictionary, player_pool: Array, t: Dicti
 			else String(t["label"])
 	else:
 		state = _tournaments.start(t, _tournament_field(world_state, player_pool, t), year, nation)
+	# Head coaches for every nation in it (picked up now, in case you just hired one).
+	state["coaches"] = Coaches.map(world_state)
 	# How heated each of your matchups is (more fights in heated games).
 	var heat := {}
 	for n in state.get("nations", []):
@@ -989,6 +1064,37 @@ func ensure_youth_teams(player_pool: Array, country_database) -> int:
 				player_pool.append(p)
 				added += 1
 	return added
+
+## A player made in the creator: a teenager in your program, with skills rolled like any
+## other prospect from his nation. data: {face, first, last, position, hand, hometown, age}.
+func create_custom_player(world_state: Dictionary, player_pool: Array, nation: String, data: Dictionary):
+	var max_id := 0
+	for p in player_pool:
+		max_id = maxi(max_id, int(p.id))
+	var age := clampi(int(data.get("age", 16)), 15, 18)
+	var quality := clampi(int(round(float(_population._roll_country_quality(nation)) * 0.62 + 4.0 + float(age - 15) * 3.0)), 1, 100)
+	var p = _population._player_generator.generate_player_for_position_quality(nation, String(data.get("position", "C")), age, quality)
+	p.id = max_id + 1
+	p.birth_year = int(world_state.get("year", 2026)) - age
+	apply_identity(p, data)
+	player_pool.append(p)
+	return p
+
+
+## Name, shot, hometown and face from the creator (position too, for skaters).
+func apply_identity(p, data: Dictionary) -> void:
+	p.first_name = String(data.get("first", p.first_name))
+	p.last_name = String(data.get("last", p.last_name))
+	var position := String(data.get("position", p.position))
+	if (position == "G") == (String(p.position) == "G"):
+		p.position = position
+	p.handedness = String(data.get("hand", p.handedness))
+	var town := String(data.get("hometown", ""))
+	if town != "" and town != String(p.hometown):
+		p.set_hometown(town)
+	p.ensure_youth_history()
+	p.appearance = (data.get("face", p.get_appearance()) as Dictionary).duplicate(true)
+
 
 func _retirement_chance(p) -> float:
 	var age := int(p.age)

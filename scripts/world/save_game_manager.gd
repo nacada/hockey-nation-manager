@@ -157,7 +157,11 @@ func _build_world_section(world_state: Dictionary) -> Dictionary:
 		"international_moves": world_state.get("international_moves", {}).duplicate(true),
 		# Rivalries between nations, and your lower-division results waiting for the main tournament.
 		"rivalries": world_state.get("rivalries", {}).duplicate(true),
-		"user_division_results": world_state.get("user_division_results", {}).duplicate(true)
+		"user_division_results": world_state.get("user_division_results", {}).duplicate(true),
+		# Head coaches, your federation's books and board, and you.
+		"coaches": world_state.get("coaches", {}).duplicate(true),
+		"federation": world_state.get("federation", {}).duplicate(true),
+		"manager": world_state.get("manager", {}).duplicate(true)
 	}
 
 func _build_player_section(player_pool: Array) -> Dictionary:

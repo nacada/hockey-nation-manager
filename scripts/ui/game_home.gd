@@ -71,6 +71,9 @@ var _lookup: Dictionary = {}
 var _squad_pick: Dictionary = {}
 var _squad_message := ""
 var _lines_sel: Dictionary = {}
+var _creator_mode := "manager"
+var _creator_player = null
+var _staff_message := ""
 var _profile_nation := ""
 var _profile_back := "world"
 var _world_query := ""
@@ -168,6 +171,7 @@ func _build() -> void:
 	_card_view.visible = false
 	_card_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_card_view.close_requested.connect(func() -> void: _card_view.visible = false)
+	_card_view.edit_requested.connect(_on_edit_player)
 	_overlay_layer.add_child(_card_view)
 	_program_view = NationalProgramView.new()
 	_program_view.visible = false
@@ -350,13 +354,15 @@ func _start_career(nation: String) -> void:
 		program["camp_plan"] = NationalProgram.new().ai_camp_plan(_countries.get_country_ref(_nation), String(program.get("ideal", "Skating")))
 	_set_loading("Saving your career", total, total)
 	await get_tree().process_frame
+	_cycle.setup_management(_world, _countries)
 	_save_name = "%s %d" % [_nation, int(_world.get("year", 2026))]
 	_save()
 	_loading.visible = false
 	_nav.get_parent().visible = true
 	_menu_button.visible = true
 	_continue_button.visible = true
-	_show_page("home")
+	# First thing: who are you?
+	_open_creator("manager", null)
 
 
 func _load_career() -> void:
@@ -383,6 +389,7 @@ func _load_career() -> void:
 	if _nation == "":
 		_show_nation_picker_for_loaded()
 		return
+	Coaches.map(_world)
 	_show_page("home")
 
 
@@ -491,6 +498,12 @@ func _show_page(page: String) -> void:
 			_render_world()
 		"profile":
 			_render_profile()
+		"staff":
+			_render_staff()
+		"federation":
+			_render_federation()
+		"creator":
+			_render_creator()
 	NationView.touch_scroll(_body)
 
 
@@ -530,9 +543,16 @@ func _refresh_header() -> void:
 
 func _render_home() -> void:
 	_clear(_body)
+	# Older saves: coaches, the federation and the board appear on first look.
+	if not _world.has("coaches") or not bool(Federation.data(_world).get("started", false)):
+		_world["managed_nation"] = _nation
+		_cycle.setup_management(_world, _countries)
 	if _tournament_active():
 		_body.add_child(_tournament_home_card())
+	_body.add_child(_manager_card())
 	_body.add_child(_news_card())
+	_body.add_child(_federation_card())
+	_body.add_child(_coach_card())
 	_body.add_child(_hockey_at_home_card())
 	_body.add_child(_program_card())
 	_body.add_child(_prospects_card())
@@ -583,6 +603,8 @@ func _news_card() -> Control:
 					others += 1
 			if others > 0:
 				lines.append("%d players from other nations earned traits at the %s." % [others, String(t.get("name", ""))])
+		for line in report.get("staff_news", []):
+			lines.append(String(line))
 		for line in report.get("infrastructure_news", []):
 			lines.append(String(line))
 		for line in report.get("league_news", []):
@@ -696,6 +718,9 @@ func _render_players() -> void:
 		_sort_keys.append(String(o[0]))
 	sort_pick.item_selected.connect(_on_sort_picked)
 	bar.add_child(sort_pick)
+	var create := _button("Create a player", _open_creator.bind("new", null), 15)
+	create.custom_minimum_size = Vector2(0, 52)
+	bar.add_child(create)
 	_body.add_child(bar)
 
 	var players: Array = []
@@ -1591,6 +1616,298 @@ func _rivalry_bar(opponent: String) -> Control:
 	box.add_child(_label("Rivalry: %s" % Rivalries.stage(heat), 15, INK_DIM))
 	box.add_child(_heat_bar(heat))
 	return box
+
+
+# ----------------------------------------------------------------- you, the coach and the board
+
+func _manager_card() -> Control:
+	var m: Dictionary = _world.get("manager", {})
+	var card := _card("Your manager")
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var face := TextureRect.new()
+	face.custom_minimum_size = Vector2(79, 100)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not m.is_empty():
+		face.texture = FaceRenderer.get_texture(m.get("face", {}))
+	row.add_child(face)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if m.is_empty():
+		info.add_child(_label("You haven't made your manager yet.", 16, INK_DIM, true))
+	else:
+		info.add_child(_label("%s %s" % [String(m.get("first", "")), String(m.get("last", ""))], 22, INK))
+		info.add_child(_label("Head of the %s hockey program" % _nation, 15, INK_DIM, true))
+	var edit := _button("Make your manager" if m.is_empty() else "Edit", _open_creator.bind("manager", null), 15)
+	edit.custom_minimum_size = Vector2(0, 52)
+	info.add_child(edit)
+	row.add_child(info)
+	card.add_child(row)
+	return card.get_parent().get_parent()
+
+
+func _federation_card() -> Control:
+	var fed := Federation.data(_world)
+	var card := _card("Federation")
+	var conf := float(fed.get("confidence", 60.0))
+	card.add_child(_label("$%.2fM in the bank   ·   budget $%.2fM a year" % [float(fed.get("balance", 0.0)), Federation.budget_of(fed)], 16, INK, true))
+	card.add_child(_label("Board: %s (%d)" % [Federation.mood(conf), int(round(conf))], 16, GOOD.lerp(BAD, 1.0 - conf / 100.0)))
+	var met := 0
+	var open := 0
+	for g in fed.get("goals", []):
+		if String(g["status"]) == "met":
+			met += 1
+		elif String(g["status"]) == "open":
+			open += 1
+	card.add_child(_label("Goals this year: %d met, %d still to play for." % [met, open], 15, INK_DIM, true))
+	var go := _button("Books and board", _show_page.bind("federation"), 16)
+	go.custom_minimum_size = Vector2(0, 60)
+	card.add_child(go)
+	return card.get_parent().get_parent()
+
+
+func _coach_card() -> Control:
+	var c := Coaches.coach_of(_world, _nation)
+	var card := _card("Head coach")
+	if c.is_empty():
+		card.add_child(_label("No head coach. An interim coach runs the bench, and it shows (weaker games and camps).", 15, BAD, true))
+	else:
+		card.add_child(_label("%s   ·   %s   ·   rated %d" % [Coaches.full_name(c), String(c["style"]), Coaches.overall(c)], 16, INK, true))
+		card.add_child(_label("%d year%s left at $%.2fM a year" % [int(c["years"]), "" if int(c["years"]) == 1 else "s", float(c["salary"])], 14, INK_DIM))
+	var go := _button("Staff", _show_page.bind("staff"), 16)
+	go.custom_minimum_size = Vector2(0, 60)
+	card.add_child(go)
+	return card.get_parent().get_parent()
+
+
+func _coach_block(c: Dictionary, parent: Control) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var face := TextureRect.new()
+	face.custom_minimum_size = Vector2(79, 100)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	face.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	face.texture = FaceRenderer.get_texture(c.get("face", {}))
+	row.add_child(face)
+	var info := VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_child(_label("%s   ·   %s, age %d" % [Coaches.full_name(c), String(c["nation"]), int(c["age"])], 17, INK, true))
+	info.add_child(_label("%s: %s" % [String(c["style"]), String(Coaches.STYLES[String(c["style"])]["text"])], 14, ACCENT, true))
+	for stat in [["Tactics", "tactics"], ["Motivation", "motivation"], ["Development", "development"]]:
+		var line := HBoxContainer.new()
+		var name_label := _label(String(stat[0]), 13, INK_DIM)
+		name_label.custom_minimum_size = Vector2(120, 0)
+		line.add_child(name_label)
+		var bar := ProgressBar.new()
+		bar.min_value = 0.0
+		bar.max_value = 100.0
+		bar.value = float(c[stat[1]])
+		bar.show_percentage = false
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.custom_minimum_size = Vector2(0, 14)
+		var col := BAD.lerp(GOOD, clampf((float(c[stat[1]]) - 30.0) / 60.0, 0.0, 1.0))
+		bar.add_theme_stylebox_override("background", _style(BG, LINE, 1, 6, 0))
+		bar.add_theme_stylebox_override("fill", _style(col, col, 0, 6, 0))
+		line.add_child(bar)
+		line.add_child(_label(" %d" % int(c[stat[1]]), 13, INK))
+		info.add_child(line)
+	row.add_child(info)
+	parent.add_child(row)
+
+
+func _render_staff() -> void:
+	_clear(_body)
+	_title.text = "Staff"
+	_subtitle.text = "Your head coach changes every national team game (tactics, big-game motivation, style) and every camp (development). Contracts end in July; richer nations sometimes poach good coaches."
+	if _staff_message != "":
+		_body.add_child(_label(_staff_message, 16, ACCENT, true))
+		_staff_message = ""
+	var fed := Federation.data(_world)
+	var mine := Coaches.coach_of(_world, _nation)
+	var card := _card("Your head coach")
+	if mine.is_empty():
+		card.add_child(_label("Nobody. Hire someone below.", 16, BAD))
+	else:
+		_coach_block(mine, card)
+		card.add_child(_label("Rated %d   ·   %d year%s left at $%.2fM a year" % [Coaches.overall(mine), int(mine["years"]),
+			"" if int(mine["years"]) == 1 else "s", float(mine["salary"])], 15, INK, true))
+		var actions := HBoxContainer.new()
+		actions.add_theme_constant_override("separation", 8)
+		for entry in [["Extend 2 years", _on_coach_extend], ["Release ($%.2fM)" % Coaches.release_cost(mine), _on_coach_release]]:
+			var b := _button(String(entry[0]), entry[1], 15)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.custom_minimum_size = Vector2(0, 60)
+			actions.add_child(b)
+		card.add_child(actions)
+	_body.add_child(card.get_parent().get_parent())
+	_body.add_child(_label("You have $%.2fM. Hiring pays the first year up front; taking another nation's coach costs 15%% more salary plus compensation." % float(fed.get("balance", 0.0)), 15, INK_DIM, true))
+
+	var free: Array = []
+	var employed: Array = []
+	for c in Coaches.data(_world)["list"]:
+		if String(c["employer"]) == "":
+			free.append(c)
+		elif String(c["employer"]) != _nation:
+			employed.append(c)
+	free.sort_custom(func(a, b) -> bool: return Coaches.overall(a) > Coaches.overall(b))
+	employed.sort_custom(func(a, b) -> bool: return Coaches.overall(a) > Coaches.overall(b))
+	for group in [["Free agents", free.slice(0, mini(15, free.size()))], ["Coaching other nations", employed.slice(0, mini(15, employed.size()))]]:
+		var list := _card(String(group[0]))
+		for c in group[1]:
+			var cost := Coaches.offer_salary(c, _nation)
+			var comp := Coaches.compensation(c, _nation)
+			var where := "" if String(c["employer"]) == "" else "   ·   coaches %s" % String(c["employer"])
+			var b := _button("%s   ·   %s   ·   rated %d%s\nT %d  M %d  D %d   ·   $%.2fM a year%s" % [Coaches.full_name(c), String(c["style"]),
+				Coaches.overall(c), where, int(c["tactics"]), int(c["motivation"]), int(c["development"]), cost,
+				"   ·   +$%.2fM compensation" % comp if comp > 0.0 else ""], _on_coach_hire.bind(int(c["id"])), 14)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = Vector2(0, 72)
+			list.add_child(b)
+		_body.add_child(list.get_parent().get_parent())
+
+
+func _on_coach_hire(coach_id: int) -> void:
+	var c := Coaches.find(_world, coach_id)
+	var why := Coaches.hire(_world, _nation, coach_id, 3)
+	_staff_message = why if why != "" else "%s is your new head coach (3 years)." % Coaches.full_name(c)
+	Coaches.map(_world)
+	_save()
+	_render_staff()
+
+
+func _on_coach_extend() -> void:
+	var why := Coaches.extend(_world, _nation, 2)
+	_staff_message = why if why != "" else "Contract extended by 2 years."
+	_save()
+	_render_staff()
+
+
+func _on_coach_release() -> void:
+	var why := Coaches.release(_world, _nation)
+	_staff_message = why if why != "" else "Coach released. Hire a new one before your next tournament."
+	Coaches.map(_world)
+	_save()
+	_render_staff()
+
+
+func _render_federation() -> void:
+	_clear(_body)
+	var fed := Federation.data(_world)
+	var conf := float(fed.get("confidence", 60.0))
+	_title.text = "Federation"
+	_subtitle.text = "The board sets goals each year. Meeting them raises its confidence and the government grant; medals and promotions bring sponsors, a higher division brings TV money. Nobody gets fired."
+	var board := _card("The board: %s" % Federation.mood(conf))
+	var bar := ProgressBar.new()
+	bar.min_value = 0.0
+	bar.max_value = 100.0
+	bar.value = conf
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(0, 18)
+	var col := BAD.lerp(GOOD, conf / 100.0)
+	bar.add_theme_stylebox_override("background", _style(BG, LINE, 1, 8, 0))
+	bar.add_theme_stylebox_override("fill", _style(col, col, 0, 8, 0))
+	board.add_child(bar)
+	board.add_child(_label("Confidence %d of 100: next year's government grant is %d%% of normal." % [int(round(conf)),
+		int(round((0.8 + 0.4 * conf / 100.0) * 100.0))], 14, INK_DIM, true))
+	for g in fed.get("goals", []):
+		var status := String(g["status"])
+		var mark := "Met" if status == "met" else ("Missed" if status == "missed" else "Open")
+		var colour := GOOD if status == "met" else (BAD if status == "missed" else INK)
+		board.add_child(_label("%s   %s%s" % [mark, String(g["text"]), "  (%s)" % String(g["result"]) if String(g["result"]) != "" else ""], 15, colour, true))
+	var board_log: Array = fed.get("log", [])
+	if not board_log.is_empty():
+		board.add_child(_label("Recent", 14, ACCENT))
+		for i in range(board_log.size() - 1, maxi(-1, board_log.size() - 5), -1):
+			board.add_child(_label(String(board_log[i]), 14, INK_DIM, true))
+	_body.add_child(board.get_parent().get_parent())
+
+	var books := _card("This year's books   ·   $%.2fM in the bank" % float(fed.get("balance", 0.0)))
+	books.add_child(_label("Planned income: $%.2fM" % Federation.budget_of(fed), 15, INK))
+	for k in (fed.get("plan", {}) as Dictionary).keys():
+		books.add_child(_label("   %s: $%.2fM planned, $%.2fM so far" % [String(k), float(fed["plan"][k]), float(fed["income"].get(k, 0.0))], 14, INK_DIM, true))
+	for k in (fed.get("income", {}) as Dictionary).keys():
+		if not (fed.get("plan", {}) as Dictionary).has(k):
+			books.add_child(_label("   %s: $%.2fM" % [String(k), float(fed["income"][k])], 14, GOOD, true))
+	books.add_child(_label("Spending so far", 15, INK))
+	for k in (fed.get("spending", {}) as Dictionary).keys():
+		books.add_child(_label("   %s: $%.2fM" % [String(k), float(fed["spending"][k])], 14, INK_DIM, true))
+	_body.add_child(books.get_parent().get_parent())
+
+	var history: Array = fed.get("history", [])
+	if not history.is_empty():
+		var past := _card("Past years")
+		for i in range(history.size() - 1, -1, -1):
+			var h: Dictionary = history[i]
+			past.add_child(_label("%d: in $%.2fM, out $%.2fM, $%.2fM in the bank   ·   goals %d of %d   ·   board %d" % [int(h["year"]),
+				float(h["income"]), float(h["spending"]), float(h["balance"]), int(h["met"]), int(h["goals"]), int(round(float(h["confidence"])))], 14, INK, true))
+		_body.add_child(past.get_parent().get_parent())
+
+
+# ----------------------------------------------------------------- character creator
+
+func _open_creator(mode: String, player) -> void:
+	_creator_mode = mode
+	_creator_player = player
+	_card_view.visible = false
+	_show_page("creator")
+
+
+func _on_edit_player(player) -> void:
+	_open_creator("edit", player)
+
+
+func _render_creator() -> void:
+	_clear(_body)
+	var view := FaceCreatorView.new()
+	var fields := {}
+	var face: Dictionary = {}
+	match _creator_mode:
+		"manager":
+			var m: Dictionary = _world.get("manager", {})
+			_title.text = "Your manager"
+			_subtitle.text = "This is you: the head of the %s hockey program." % _nation
+			fields = {"first": String(m.get("first", "")), "last": String(m.get("last", "")), "age": 40}
+			face = m.get("face", {})
+		"edit":
+			var p = _creator_player
+			_title.text = "Edit player"
+			_subtitle.text = "Name, shot, hometown and look. Skills don't change here."
+			fields = {"first": String(p.first_name), "last": String(p.last_name), "position": String(p.position),
+				"hand": String(p.handedness), "hometown": String(p.hometown), "age": int(p.age)}
+			face = p.get_appearance()
+		_:
+			_title.text = "Create a player"
+			_subtitle.text = "A new teenager in the %s program. His skills are rolled like any prospect's; camps and leagues do the rest." % _nation
+			fields = {"first": "", "last": "", "position": "C", "hand": "L", "hometown": "", "age": 16}
+	view.setup(_creator_mode, face, fields)
+	view.saved.connect(_on_creator_saved)
+	view.cancelled.connect(_on_creator_cancelled)
+	_body.add_child(view)
+
+
+func _on_creator_saved(result: Dictionary) -> void:
+	match _creator_mode:
+		"manager":
+			_world["manager"] = {"first": String(result["first"]), "last": String(result["last"]), "face": result["face"], "nation": _nation}
+			_save()
+			_show_page("home")
+		"edit":
+			_cycle.apply_identity(_creator_player, result)
+			_save()
+			_show_page("players")
+			_show_card(_creator_player)
+		_:
+			var p = _cycle.create_custom_player(_world, _pool, _nation, result)
+			_save()
+			_show_page("players")
+			_show_card(p)
+
+
+func _on_creator_cancelled() -> void:
+	_show_page("players" if _creator_mode != "manager" else "home")
 
 
 # ======================================================================= widgets

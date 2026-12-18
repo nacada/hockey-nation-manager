@@ -106,7 +106,8 @@ static func quality_for_money(money: float) -> float:
 
 ## The quality players actually feel: what you paid for, limited by your coaches.
 static func effective_quality(quality: float, country: Dictionary) -> float:
-	return quality * lerpf(0.6, 1.0, coaching(country))
+	# The head coach's development rating lifts (or drags) every camp.
+	return quality * lerpf(0.6, 1.0, coaching(country)) * Coaches.dev_factor(String(country.get("name", "")))
 
 
 static func planned_cost(program: Dictionary) -> float:

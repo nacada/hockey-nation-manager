@@ -43,6 +43,8 @@ const SQUAD_MIN_GOALIES := 2
 const STAGE_NAMES := {"group": "Group stage", "qf": "Quarter-final", "sf": "Semi-final", "bronze": "Bronze medal game", "final": "Gold medal game"}
 
 var _sim := QuickSim.new()
+## {nation: coach} for every tournament started or played (set by the world cycle).
+var coach_map: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 
 
@@ -145,6 +147,7 @@ func start(t: Dictionary, field: Array, year: int, user_nation: String = "", opt
 		"nations": nations, "seeds": seeds, "groups": groups, "squads": squads, "standings": standings,
 		"games": games, "stage": "group", "next_day": group_days, "stats": {}, "awards": [],
 		"medals": [], "finished": false, "user_started": false, "meetings": [],
+		"coaches": coach_map.duplicate(),
 		"format": "round_robin" if round_robin else "", "division": String(options.get("division", "")),
 		"label": String(options.get("label", ""))
 	}
@@ -265,6 +268,10 @@ func game_options(state: Dictionary, gi: int, lookup: Dictionary = {}) -> Dictio
 		opts["rivalry_heat"] = float(heat.get(String(g["away"]), 0.0))
 	elif user == String(g["away"]):
 		opts["rivalry_heat"] = float(heat.get(String(g["home"]), 0.0))
+	# Head coaches (an interim coach for anyone without one).
+	var coaches: Dictionary = state.get("coaches", {})
+	opts["home_coach"] = coaches.get(String(g["home"]), {})
+	opts["away_coach"] = coaches.get(String(g["away"]), {})
 	if not lookup.is_empty():
 		opts["home_lineup"] = lineup_for(state, String(g["home"]), lookup)
 		opts["away_lineup"] = lineup_for(state, String(g["away"]), lookup)

@@ -8,23 +8,25 @@ Design rules that stay fixed are at the bottom.
    Out-of-lineup handling in leagues, squads and lines.
 2. **Testing pass on the phone**: v14/v15 features (lines, division games, rivalries, chemistry)
    haven't run in Godot yet. Also speed with 201 nations (first load, January, July market).
-3. **National team head coach**: hire a coach with a style and ratings; affects tournament
-   play and camp quality; contracts, firing, poaching.
+3. **Balance pass on money**: watch federation balances over 5-10 seasons (small and big nations),
+   coach salaries vs budgets, prize money.
 
 ## Planned
-- **Federation finances**: attendance, TV, sponsors (follow medals), government grants against
-  camps, rinks and staff. Money as the main limit for small nations.
-- **Board and fan expectations**: yearly goals by difficulty tier; budget cuts or firing if missed.
-- **Box scores and play-by-play for any game**, with three stars.
+- **Assistant staff**: goalie coach, scouts, physio (once injuries exist).
+- **Hosting tournaments**: bid to host; ticket money, home crowd.
 - **Aging curves by position** (goalies peak late); veterans step down to lower leagues before retiring.
 - **News feed and inbox**: headlines from world events.
 - **Nation stats pages**: results over time, all-time leaders, ranking graph.
 - **Achievements** per difficulty tier.
 - **Women's hockey**: a separate pyramid and talent pool.
-- **Character creator**: manager avatar, editing any player, custom players (pixel face generator).
+- **Creator extras**: edit coaches' faces; choose height and weight for created players.
 - **Player development rework**: league-based growth together with the camp rework.
 - **Team colours** driving UI colours.
 - **Host spot and pre-qualifying** for the Olympics.
+
+## Dropped
+- Box scores and play-by-play for every game in the world (too much data to keep).
+- Getting fired (the board changes your money, never your job).
 
 ## Known limits
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
@@ -35,5 +37,6 @@ Design rules that stay fixed are at the bottom.
 - Mobile, portrait. Tiles show just enough info; tap for details (no "tap for more" hints).
 - No hidden potential: skill comes from camps, leagues, age and personality.
 - Tournament games are watch-only: no in-game coaching actions.
+- No firing: board confidence only moves money.
 - Real leagues never expand; founded leagues can.
 - Static, real-world starting ranking and divisions so the nation sets the difficulty.

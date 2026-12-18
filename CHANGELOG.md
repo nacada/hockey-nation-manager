@@ -4,6 +4,27 @@ Newest first. Every pushed build adds an entry here and bumps `config/version` i
 `project.godot` (shown on the main menu). Builds are tested on the phone (Godot Android
 editor); "untested" means it passed static checks only.
 
+## v16 (2026-12-18)
+- **Head coaches.** Every federation has a national team head coach with a style (Two-way,
+  Defensive, Run and gun, Grinder, Developer) and ratings for tactics, motivation and development.
+  Tactics and style change every national team game (about -2.5% to +7% at one end); motivation
+  matters in tournaments; development makes camps up to 12% better (Developer style +6% more).
+  Without a coach an interim runs the bench, which is noticeably worse.
+- **Staff page:** hire free agents or poach another nation's coach (15% more salary plus
+  compensation), extend contracts, release (pay half of what's left). Contracts end in July; richer
+  nations sometimes poach good coaches from smaller ones, and you get compensation.
+- **Federation books:** income (government grant, sponsors, TV, registration fees, prize money)
+  and spending (rinks fund, camps, coach salary, national team travel), with a bank balance and past years.
+- **The board:** yearly goals for each pyramid set from where you start (medal, quarter-finals, stay up,
+  win promotion, top half...) plus a money goal. Meeting them raises confidence (0-100), which sets
+  next year's government grant (80% to 120%). Medals and promotions raise sponsor money, a higher
+  division and the Olympics raise TV money. Nobody gets fired.
+- **Your manager:** build your avatar with the pixel face creator when a career starts (and edit it
+  from Home). Every part can be stepped through or re-rolled.
+- **Player editor and creator:** "Edit" on any player card changes name, position (skaters),
+  shot, hometown and face. "Create a player" on the Players page adds a 15-18-year-old to your
+  program, with skills rolled like any prospect's.
+
 ## v15 (2026-12-15)
 - Player chemistry: each player card shows his 5 best partners with a 0-100 bar. It comes from
   games played together (club this season, past seasons x0.7 per season since, national team x1.5),
