@@ -28,7 +28,8 @@ editor); "untested" means it passed static checks only.
   camp form rating, shown on the squad page; your senior squad starts from the 25 best by form.
 - **New main menu.** A crest header and a two-column grid of big tiles, each with its own page:
   - New Career: choose a roster pack, then Choose Your Nation, Random Nation, or Challenge (a random
-    nation from the difficulty tier you pick).
+    nation from the difficulty tier you pick). Random and Challenge show the rolled nation first
+    (rank, division, tier, budget): roll again as often as you like, then start.
   - Load Career: every save (newest first) with Delete on each and Delete all (two taps).
   - History Mode: today's world, with past eras listed as coming later.
   - Roster: installed packs; Browse (search the community list, filter rosters/logos, tap to

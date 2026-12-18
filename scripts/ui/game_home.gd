@@ -98,6 +98,9 @@ func _ready() -> void:
 		var options: Dictionary = boot.get("options", {})
 		_boot_roster = String(options.get("roster", ""))
 		match String(options.get("mode", "standard")):
+			"nation":
+				# Rolled on the main menu.
+				_start_career(String(options.get("nation", "")))
 			"random", "challenge":
 				# A nation picked for you: anywhere, or from one difficulty tier.
 				var rows := _build_picker_rows()
@@ -270,37 +273,7 @@ func _set_picker_sort(mode: String) -> void:
 
 ## One row per nation, worked out once when the picker opens.
 func _build_picker_rows() -> Array:
-	var ranked: Array = []
-	for n in _countries.list_countries_by_current_rank():
-		ranked.append(String(n))
-	var order := InternationalDivisions.seed_order("worlds", ranked)
-	var division_by_nation := {}
-	var cursor := 0
-	for div in TournamentDatabase.divisions_of("worlds"):
-		var teams := int(div["total_teams"])
-		for i in range(cursor, mini(order.size(), cursor + teams)):
-			division_by_nation[String(order[i])] = String(div["name"])
-		cursor += teams
-	var rows: Array = []
-	for i in range(order.size()):
-		var nation := String(order[i])
-		var country: Dictionary = _countries.get_country_ref(nation)
-		var member := String(country.get("iihf_member", "full"))
-		var lvl := 5
-		if member != "none":
-			if i < 16:
-				lvl = 0 if ranked.find(nation) < 8 else 1
-			elif i < 28:
-				lvl = 2
-			elif i < 52:
-				lvl = 3
-			else:
-				lvl = 4
-		rows.append({"nation": nation, "rank": _countries.get_current_rank(nation), "seed": i, "level": lvl,
-			"division": String(division_by_nation.get(nation, "Unplaced")),
-			"search": ("%s %s %s" % [nation, String(country.get("code", "")), String(country.get("region", ""))]).to_lower(),
-			"budget": NationalProgram.camp_budget(country), "coaching": NationalProgram.coaching(country)})
-	return rows
+	return InternationalDivisions.nation_rows(_countries)
 
 
 func _render_picker_list() -> void:

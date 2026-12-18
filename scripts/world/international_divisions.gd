@@ -310,3 +310,39 @@ static func _ordinal(n: int) -> String:
 	if n % 100 in [11, 12, 13]:
 		return "%dth" % n
 	return "%d%s" % [n, {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")]
+
+
+## Every nation for a new career, in Worlds pyramid order: {nation, rank, seed, level
+## (difficulty 0-5), division, search, budget, coaching}.
+static func nation_rows(_countries) -> Array:
+	var ranked: Array = []
+	for n in _countries.list_countries_by_current_rank():
+		ranked.append(String(n))
+	var order := InternationalDivisions.seed_order("worlds", ranked)
+	var division_by_nation := {}
+	var cursor := 0
+	for div in TournamentDatabase.divisions_of("worlds"):
+		var teams := int(div["total_teams"])
+		for i in range(cursor, mini(order.size(), cursor + teams)):
+			division_by_nation[String(order[i])] = String(div["name"])
+		cursor += teams
+	var rows: Array = []
+	for i in range(order.size()):
+		var nation := String(order[i])
+		var country: Dictionary = _countries.get_country_ref(nation)
+		var member := String(country.get("iihf_member", "full"))
+		var lvl := 5
+		if member != "none":
+			if i < 16:
+				lvl = 0 if ranked.find(nation) < 8 else 1
+			elif i < 28:
+				lvl = 2
+			elif i < 52:
+				lvl = 3
+			else:
+				lvl = 4
+		rows.append({"nation": nation, "rank": _countries.get_current_rank(nation), "seed": i, "level": lvl,
+			"division": String(division_by_nation.get(nation, "Unplaced")),
+			"search": ("%s %s %s" % [nation, String(country.get("code", "")), String(country.get("region", ""))]).to_lower(),
+			"budget": NationalProgram.camp_budget(country), "coaching": NationalProgram.coaching(country)})
+	return rows

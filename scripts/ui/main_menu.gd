@@ -45,6 +45,11 @@ var _community_kind := "all"
 var _community_list: VBoxContainer
 var _http: HTTPRequest
 var _download_name := ""
+const CountryDatabaseScript = preload("res://scripts/world/country_database.gd")
+var _countries = null
+var _nation_rows: Array = []
+var _roll_tier := -1
+var _rolled: Dictionary = {}
 
 
 func _ready() -> void:
@@ -135,6 +140,8 @@ func _show(page: String, remember: bool = true) -> void:
 			_render_new()
 		"challenge":
 			_render_challenge()
+		"roll":
+			_render_roll()
 		"load":
 			_render_load()
 		"history":
@@ -211,14 +218,66 @@ func _render_new() -> void:
 	_body.add_child(_pad(row))
 	_body.add_child(_pad(_text("Packs from the Roster page add their players to the world. Tap to change.", 20, INK_DIM, true)))
 	_body.add_child(_tile("Choose Your Nation", "Any of the 201 nations, from Canada to Tuvalu", _start.bind({"mode": "standard"}), 300.0, 48))
-	_body.add_child(_tile("Random Nation", "The game picks a nation for you, anywhere in the world", _start.bind({"mode": "random"}), 300.0, 48))
+	_body.add_child(_tile("Random Nation", "Roll a nation from anywhere in the world, as many times as you like", _open_roll.bind(-1), 300.0, 48))
 	_body.add_child(_tile("Challenge", "A random nation from the difficulty tier you choose", _show.bind("challenge"), 300.0, 48))
 
 
 func _render_challenge() -> void:
 	_title.text = "Challenge"
 	for i in range(TIERS.size()):
-		_body.add_child(_tile(String(TIERS[i][0]), String(TIERS[i][1]), _start.bind({"mode": "challenge", "tier": i}), 240.0, 44))
+		_body.add_child(_tile(String(TIERS[i][0]), String(TIERS[i][1]), _open_roll.bind(i), 240.0, 44))
+
+
+## Random and Challenge: roll a nation, look at it, roll again until you like one.
+func _open_roll(tier: int) -> void:
+	_roll_tier = tier
+	_rolled = {}
+	_show("roll")
+
+
+func _roll() -> void:
+	if _countries == null:
+		_countries = CountryDatabaseScript.new()
+		_nation_rows = InternationalDivisions.nation_rows(_countries)
+	var pool: Array = []
+	for r in _nation_rows:
+		if _roll_tier < 0 or int(r["level"]) == _roll_tier:
+			if _rolled.is_empty() or String(r["nation"]) != String(_rolled["nation"]):
+				pool.append(r)
+	if not pool.is_empty():
+		_rolled = pool[randi() % pool.size()]
+
+
+func _render_roll() -> void:
+	_title.text = "Random Nation" if _roll_tier < 0 else String(TIERS[_roll_tier][0])
+	if _rolled.is_empty():
+		_roll()
+	if _rolled.is_empty():
+		_body.add_child(_pad(_text("No nations to roll.", 26, INK_DIM, true)))
+		return
+	var r := _rolled
+	var level := int(r["level"])
+	var sub := "#%d in the world   ·   %s\n%s: %s\nCamp budget $%.2fM   ·   coaching %d%%" % [int(r["rank"]), String(r["division"]),
+		String(TIERS[level][0]), String(TIERS[level][1]), float(r["budget"]), int(round(float(r["coaching"]) * 100.0))]
+	_body.add_child(_tile(String(r["nation"]), sub, Callable(), 420.0, 64))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var again := _flat_button("Roll again", _on_roll_again, 30)
+	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	again.custom_minimum_size = Vector2(0, 110)
+	row.add_child(again)
+	var go := _flat_button("Start as %s" % String(r["nation"]), _start.bind({"mode": "nation", "nation": String(r["nation"])}), 30)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.custom_minimum_size = Vector2(0, 110)
+	go.add_theme_stylebox_override("normal", _box(ACCENT.darkened(0.15), ACCENT, 2, 10, 12))
+	go.clip_text = true
+	row.add_child(go)
+	_body.add_child(_pad(row))
+
+
+func _on_roll_again() -> void:
+	_roll()
+	_show("roll", false)
 
 
 func _on_cycle_roster(count: int) -> void:
