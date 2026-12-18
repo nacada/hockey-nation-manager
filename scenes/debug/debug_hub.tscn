@@ -1,0 +1,404 @@
+[gd_scene load_steps=2 format=3 uid="uid://csnr4li8g6po3"]
+
+[ext_resource type="Script" uid="uid://bifbbftih7kfm" path="res://scripts/debug/debug_hub.gd" id="1_script"]
+
+[node name="DebugHub" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0745098, 0.101961, 0.137255, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="Root" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="VBoxContainer" parent="Margin/Root"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/Root/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Hockey Nation Manager Debug Hub"
+autowrap_mode = 3
+
+[node name="Subtitle" type="Label" parent="Margin/Root/Header"]
+modulate = Color(0.788235, 0.843137, 0.901961, 1)
+layout_mode = 2
+text = "Generate players, run a test game, and inspect every roll."
+autowrap_mode = 3
+
+[node name="ToolbarPanel" type="PanelContainer" parent="Margin/Root"]
+layout_mode = 2
+
+[node name="Toolbar" type="FlowContainer" parent="Margin/Root/ToolbarPanel"]
+layout_mode = 2
+
+[node name="NationLabel" type="Label" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Nation"
+
+[node name="NationOption" type="OptionButton" parent="Margin/Root/ToolbarPanel/Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="GeneratePlayerButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Generate Player"
+
+[node name="RunTestGameButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Run Test Game"
+
+[node name="RunMatchLabButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Run Match Lab"
+
+[node name="AdvanceWorldMonthButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Advance World Month"
+
+[node name="SaveStateButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Save State"
+
+[node name="OpenRosterPickerButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Open Roster Picker"
+
+[node name="ClearLogButton" type="Button" parent="Margin/Root/ToolbarPanel/Toolbar"]
+layout_mode = 2
+text = "Clear Log"
+
+[node name="StatusLabel" type="Label" parent="Margin/Root"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Status"
+autowrap_mode = 3
+
+[node name="Columns" type="VSplitContainer" parent="Margin/Root"]
+layout_mode = 2
+size_flags_vertical = 3
+split_offset = 640
+
+[node name="PlayerPanel" type="PanelContainer" parent="Margin/Root/Columns"]
+layout_mode = 2
+
+[node name="PlayerVBox" type="VBoxContainer" parent="Margin/Root/Columns/PlayerPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlayerTitle" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Player Generator"
+
+[node name="PlayerPoolLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+layout_mode = 2
+text = "Camp Pool (multi-select invited players)"
+autowrap_mode = 3
+
+[node name="PlayerBatchControls" type="FlowContainer" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+layout_mode = 2
+
+[node name="PlayerCountLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Showing 0 players"
+
+[node name="CountryFilterLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls"]
+layout_mode = 2
+text = "Country"
+
+[node name="CountryFilterOption" type="OptionButton" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="SortLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls"]
+layout_mode = 2
+text = "Sort"
+
+[node name="PlayerSortOption" type="OptionButton" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+
+[node name="PlayerPoolList" type="ItemList" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+select_mode = 2
+
+[node name="CampPanel" type="PanelContainer" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+layout_mode = 2
+
+[node name="CampVBox" type="VBoxContainer" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CampTitle" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Camp Setup"
+
+[node name="CampTypeRow" type="HBoxContainer" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CampTypeLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox/CampTypeRow"]
+layout_mode = 2
+text = "Type"
+
+[node name="CampTypeOption" type="OptionButton" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox/CampTypeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
+[node name="CampQualityLabel" type="Label" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Quality: 50%"
+
+[node name="CampQualitySlider" type="HSlider" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 0.1
+step = 0.01
+value = 0.1
+
+[node name="RunCampButton" type="Button" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox"]
+layout_mode = 2
+text = "Run Camp"
+
+[node name="PlayerOutput" type="RichTextLabel" parent="Margin/Root/Columns/PlayerPanel/PlayerVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+text = "Player details will appear here."
+
+[node name="GamePanel" type="PanelContainer" parent="Margin/Root/Columns"]
+layout_mode = 2
+
+[node name="GameVBox" type="VBoxContainer" parent="Margin/Root/Columns/GamePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GameTitle" type="Label" parent="Margin/Root/Columns/GamePanel/GameVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Test Game Debug"
+
+[node name="GameControls" type="HBoxContainer" parent="Margin/Root/Columns/GamePanel/GameVBox"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BackEventButton" type="Button" parent="Margin/Root/Columns/GamePanel/GameVBox/GameControls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back Event"
+
+[node name="AdvanceEventButton" type="Button" parent="Margin/Root/Columns/GamePanel/GameVBox/GameControls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Advance Event"
+
+[node name="ForwardEventButton" type="Button" parent="Margin/Root/Columns/GamePanel/GameVBox/GameControls"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Forward Event"
+
+[node name="CurrentEventLabel" type="Label" parent="Margin/Root/Columns/GamePanel/GameVBox/GameControls"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "No test game loaded"
+autowrap_mode = 3
+
+[node name="ScoreLabel" type="Label" parent="Margin/Root/Columns/GamePanel/GameVBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "No game run yet"
+autowrap_mode = 3
+
+[node name="IceGridPanel" type="PanelContainer" parent="Margin/Root/Columns/GamePanel/GameVBox"]
+visible = false
+layout_mode = 2
+
+[node name="IceGrid" type="GridContainer" parent="Margin/Root/Columns/GamePanel/GameVBox/IceGridPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 9
+
+[node name="EventOutput" type="RichTextLabel" parent="Margin/Root/Columns/GamePanel/GameVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+text = "Test game event log will appear here."
+
+[node name="CampPopup" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Camp Results"
+size = Vector2i(680, 900)
+
+[node name="CampPopupOutput" type="RichTextLabel" parent="CampPopup"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 2
+bbcode_enabled = true
+text = "Run a camp to see changes."
+
+[node name="CellDetailPopup" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Cell Detail"
+size = Vector2i(680, 900)
+
+[node name="CellDetailPopupOutput" type="RichTextLabel" parent="CellDetailPopup"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 2
+bbcode_enabled = true
+text = "Click a grid cell to inspect it."
+
+[node name="PlayerCardPopup" type="AcceptDialog" parent="."]
+unique_name_in_owner = true
+title = "Player Card"
+size = Vector2i(680, 1100)
+
+[node name="PlayerCardPopupOutput" type="RichTextLabel" parent="PlayerCardPopup"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -54.0
+grow_horizontal = 2
+grow_vertical = 2
+bbcode_enabled = true
+text = "Select a player to inspect the full card."
+
+[node name="LoadingOverlay" type="Control" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Dimmer" type="ColorRect" parent="LoadingOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0196078, 0.0313726, 0.0470588, 0.823529)
+
+[node name="Center" type="CenterContainer" parent="LoadingOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="LoadingPanel" type="PanelContainer" parent="LoadingOverlay/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+
+[node name="LoadingVBox" type="VBoxContainer" parent="LoadingOverlay/Center/LoadingPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="LoadingTitle" type="Label" parent="LoadingOverlay/Center/LoadingPanel/LoadingVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Starting New Game"
+
+[node name="LoadingMessage" type="Label" parent="LoadingOverlay/Center/LoadingPanel/LoadingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Preparing world generation."
+autowrap_mode = 3
+
+[node name="LoadingFraction" type="Label" parent="LoadingOverlay/Center/LoadingPanel/LoadingVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0 / 1"
+
+[node name="LoadingProgressBar" type="ProgressBar" parent="LoadingOverlay/Center/LoadingPanel/LoadingVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+max_value = 1.0
+show_percentage = false
+
+[connection signal="item_selected" from="Margin/Root/ToolbarPanel/Toolbar/NationOption" to="." method="_on_nation_option_item_selected"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/GeneratePlayerButton" to="." method="_on_generate_player_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/RunTestGameButton" to="." method="_on_run_test_game_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/RunMatchLabButton" to="." method="_on_run_match_lab_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/AdvanceWorldMonthButton" to="." method="_on_advance_world_month_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/SaveStateButton" to="." method="_on_save_state_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/OpenRosterPickerButton" to="." method="_on_open_roster_picker_pressed"]
+[connection signal="pressed" from="Margin/Root/ToolbarPanel/Toolbar/ClearLogButton" to="." method="_on_clear_log_pressed"]
+[connection signal="item_selected" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls/CountryFilterOption" to="." method="_on_country_filter_option_item_selected"]
+[connection signal="item_selected" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerBatchControls/PlayerSortOption" to="." method="_on_player_sort_option_item_selected"]
+[connection signal="item_clicked" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerPoolList" to="." method="_on_player_pool_list_item_clicked"]
+[connection signal="item_selected" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/PlayerPoolList" to="." method="_on_player_pool_list_item_selected"]
+[connection signal="value_changed" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox/CampQualitySlider" to="." method="_on_camp_quality_slider_value_changed"]
+[connection signal="pressed" from="Margin/Root/Columns/PlayerPanel/PlayerVBox/CampPanel/CampVBox/RunCampButton" to="." method="_on_run_camp_pressed"]
+[connection signal="pressed" from="Margin/Root/Columns/GamePanel/GameVBox/GameControls/BackEventButton" to="." method="_on_back_event_pressed"]
+[connection signal="pressed" from="Margin/Root/Columns/GamePanel/GameVBox/GameControls/AdvanceEventButton" to="." method="_on_advance_event_pressed"]
+[connection signal="pressed" from="Margin/Root/Columns/GamePanel/GameVBox/GameControls/ForwardEventButton" to="." method="_on_forward_event_pressed"]

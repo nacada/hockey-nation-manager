@@ -1,0 +1,43 @@
+{
+	"metadata": {
+		"save_version": 1,
+		"save_name": "New Game",
+		"created_at_utc": "",
+		"updated_at_utc": ""
+	},
+	"world": {
+		"year": 2026,
+		"month": 1,
+		"months_elapsed": 0,
+		"last_month_report": {},
+		"finalized_rosters": {}
+	},
+	"countries": {
+		"Canada": {
+			"hockey_strength": 1.0,
+			"hockey_interest": 1.0,
+			"annual_new_player_factor": 0.92,
+			"league_counts": {},
+			"league_rankings": [],
+			"player_nationality_pool_ids": [],
+			"junior_programs": [],
+			"development_context": {},
+			"development_state": {},
+			"ranking_state": {},
+			"tournament_assignments": {},
+			"country_history": [],
+			"emergent_leagues": [],
+			"program_finances": {}
+		}
+	},
+	"players": {
+		"count": 0,
+		"by_id": {}
+	},
+	"leagues": {},
+	"teams": {},
+	"tournaments": {},
+	"history": {
+		"monthly_world_reports": []
+	}
+}
