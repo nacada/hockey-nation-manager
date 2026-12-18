@@ -3,13 +3,20 @@
 Godot 4 GDScript, phone portrait. The owner tests on the Godot Android editor, so every build
 must load without parse errors.
 
-## Every pushed build
-1. Bump `config/name` ("Hockey Nation Manager vNN") and `config/version` ("vNN") in `project.godot`.
-2. Add a `## vNN (date)` entry at the top of `CHANGELOG.md`: what changed, in player terms.
-3. Update `ROADMAP.md`: move shipped items out, add new ideas and known limits.
-4. Commit as "vNN: short summary" and push to `main`
+## Versions
+The version only goes up when the owner says "new version". Until then every change is
+pushed as part of the current version (same number), and its CHANGELOG entry grows.
+
+## Every push
+1. Add what changed, in player terms, to the current version's entry at the top of `CHANGELOG.md`.
+2. Update `ROADMAP.md`: move shipped items out, add new ideas and known limits.
+3. Commit as "vNN: short summary" (current number) and push to `main`
    (`git -c push.negotiate=false push origin main`; tag pushes are refused by the proxy).
-5. If the owner wants a zip: folder `hockeynationmanager_vNN`, file `vNN_HockeyNationManager.zip`.
+4. If the owner wants a zip: folder `hockeynationmanager_vNN`, file `vNN_HockeyNationManager.zip`.
+
+## When the owner says "new version"
+Bump `config/name` ("Hockey Nation Manager vNN") and `config/version` ("vNN") in `project.godot`,
+and start a new `## vNN (date)` entry at the top of `CHANGELOG.md`.
 
 ## Before pushing (no Godot binary here, so check statically)
 - No `var x := ...` where the value is untyped (for-each variables over untyped arrays,

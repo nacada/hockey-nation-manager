@@ -1,7 +1,7 @@
 # Patch notes
 
-Newest first. Every pushed build adds an entry here and bumps `config/version` in
-`project.godot` (shown on the main menu). Builds are tested on the phone (Godot Android
+Newest first. The version (shown on the main menu) only changes when the owner says
+"new version"; smaller changes are added to the current version's entry. Builds are tested on the phone (Godot Android
 editor); "untested" means it passed static checks only.
 
 ## v17 (2026-12-18)
