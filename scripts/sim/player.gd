@@ -91,7 +91,7 @@ func get_full_name() -> String:
 ## identity if none exists (covers old saves and any code path that skipped it).
 func get_appearance() -> Dictionary:
 	if appearance.is_empty():
-		appearance = FaceGenerator.genome_for_key(get_face_key(), age, 1)
+		appearance = FaceGenerator.genome_for_key(get_face_key(), age, 1, nation)
 	return appearance
 
 const BODY_HEIGHT_MEAN := {"G": 188.0, "LD": 187.0, "RD": 187.0, "C": 183.0, "LW": 182.0, "RW": 182.0}

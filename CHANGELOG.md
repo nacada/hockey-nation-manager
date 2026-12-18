@@ -47,6 +47,12 @@ editor); "untested" means it passed static checks only.
   mix them by share (Canada 72% English / 28% French; Switzerland German, French and Italian), and
   first and last names always come from the same culture. New players and coaches use them; older
   saves keep their existing names.
+- **Faces match each nation's people.** Skin tone, hair and eye colour and how often players wear
+  facial hair now follow each nation's real mix (`data/faces/nation_looks.json`): Chinese players
+  look East Asian 97% of the time, Nigerians West African, Swedes mostly Nordic with small shares
+  of other backgrounds; diverse nations (USA, Canada, UK, France, Brazil, Trinidad, Singapore...) get
+  their real mixes. 22 looks profiles in all. Coaches, your manager and created players use their
+  nation too. Existing saves keep the faces they have.
 
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,

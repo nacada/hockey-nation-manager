@@ -96,7 +96,7 @@ func _finalize_player(player, nation_profile: Dictionary):
 	player.current_ability = _estimate_current_ability(player)
 	# Face: seeded from the player's identity rather than _rng, so adding faces
 	# doesn't change any other roll in an existing world seed.
-	player.appearance = FaceGenerator.genome_for_key(player.get_face_key(), player.age, 1)
+	player.appearance = FaceGenerator.genome_for_key(player.get_face_key(), player.age, 1, player.nation)
 	# Height, weight, hometown, and the minor hockey club he grew up in.
 	player.ensure_body()
 	player.ensure_youth_history()

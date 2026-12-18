@@ -17,8 +17,41 @@ const PART_TABLES := {
 }
 
 
-static func random_genome(rng: RandomNumberGenerator, age: int = 20, wild: int = 1) -> Dictionary:
+## Each nation's mix of looks (data/faces/nation_looks.json): skin, hair and eye colours and
+## facial hair follow who actually lives there, so a different look is rare where it's rare.
+const LOOKS_PATH := "res://data/faces/nation_looks.json"
+static var _looks: Dictionary = {}
+
+
+static func looks_profile(nation: String, rng: RandomNumberGenerator) -> Dictionary:
+	if nation == "":
+		return {}
+	if _looks.is_empty():
+		_looks["_loaded"] = true
+		if FileAccess.file_exists(LOOKS_PATH):
+			var parsed = JSON.parse_string(FileAccess.get_file_as_string(LOOKS_PATH))
+			if parsed is Dictionary:
+				_looks = parsed
+				_looks["_loaded"] = true
+	var mix: Array = _looks.get("nations", {}).get(nation, [])
+	if mix.is_empty():
+		return {}
+	var total := 0.0
+	for m in mix:
+		total += float(m[1])
+	var roll := rng.randf() * total
+	var pick := String(mix[0][0])
+	for m in mix:
+		roll -= float(m[1])
+		if roll <= 0.0:
+			pick = String(m[0])
+			break
+	return _looks.get("profiles", {}).get(pick, {})
+
+
+static func random_genome(rng: RandomNumberGenerator, age: int = 20, wild: int = 1, nation: String = "") -> Dictionary:
 	var data := FaceData.get_data()
+	var look := looks_profile(nation, rng)
 	var older := age >= 26
 	var p_skin: float = [0.0, 0.02, 0.12][wild]
 	var p_hair: float = [0.0, 0.12, 0.3][wild]
@@ -30,13 +63,15 @@ static func random_genome(rng: RandomNumberGenerator, age: int = 20, wild: int =
 	if rng.randf() < p_skin:
 		gn["skin"] = nsk + rng.randi_range(0, data["skins"].size() - nsk - 1)
 	else:
-		gn["skin"] = _weighted_index(rng, data["skin_natural_weights"])
+		gn["skin"] = _weighted_index(rng, look.get("skin", data["skin_natural_weights"]))
 	if rng.randf() < p_hair:
 		gn["hair_color"] = nhc + rng.randi_range(0, data["hairs"].size() - nhc - 1)
 	else:
-		gn["hair_color"] = _weighted_index(rng, data["hair_natural_weights"])
+		gn["hair_color"] = _weighted_index(rng, look.get("hair", data["hair_natural_weights"]))
 	if rng.randf() < p_skin * 0.5:
 		gn["iris"] = nir + rng.randi_range(0, data["irises"].size() - nir - 1)
+	elif look.has("iris"):
+		gn["iris"] = _weighted_index(rng, look["iris"])
 	else:
 		gn["iris"] = rng.randi_range(0, nir - 1)
 
@@ -64,8 +99,9 @@ static func random_genome(rng: RandomNumberGenerator, age: int = 20, wild: int =
 	gn["hair"] = _weighted_key(rng, data["hairstyles"].keys(), hair_w)
 
 	var beard_w: Array = []
+	var beardiness := float(look.get("beard", 1.0))
 	for n in data["facial_hair"]:
-		var w := float(data["facial_hair"][n]["weight"])
+		var w: float = float(data["facial_hair"][n]["weight"]) * (1.0 if n == "clean" else beardiness)
 		var tags: Array = data["facial_hair"][n]["tags"]
 		if n == "clean":
 			w *= 0.6 if older else 1.0
@@ -98,15 +134,15 @@ static func random_genome(rng: RandomNumberGenerator, age: int = 20, wild: int =
 
 
 ## Deterministic face for a name + birth year, so older saves without faces get a stable one.
-static func genome_for_key(key: String, age: int = 20, wild: int = 1) -> Dictionary:
+static func genome_for_key(key: String, age: int = 20, wild: int = 1, nation: String = "") -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
-	return random_genome(rng, age, wild)
+	return random_genome(rng, age, wild, nation)
 
 
 ## Re-roll just one part of an existing face (used by the creator's dice buttons).
-static func reroll_part(gn: Dictionary, part: String, rng: RandomNumberGenerator, age: int = 20) -> Dictionary:
-	var fresh := random_genome(rng, age, 1)
+static func reroll_part(gn: Dictionary, part: String, rng: RandomNumberGenerator, age: int = 20, nation: String = "") -> Dictionary:
+	var fresh := random_genome(rng, age, 1, nation)
 	var out := gn.duplicate()
 	out[part] = fresh[part]
 	return out

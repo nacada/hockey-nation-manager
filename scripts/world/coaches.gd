@@ -113,7 +113,7 @@ static func _make(d: Dictionary, rng: RandomNumberGenerator, nation: String, lev
 		"development": clampi(int(round(rng.randfn(mean, 12.0))), 25, 95),
 		"years": rng.randi_range(1, 4), "employer": ""}
 	coach["salary"] = asking_salary(coach)
-	coach["face"] = FaceGenerator.genome_for_key("coach%d%s" % [int(coach["id"]), String(coach["last"])], int(coach["age"]), 0)
+	coach["face"] = FaceGenerator.genome_for_key("coach%d%s" % [int(coach["id"]), String(coach["last"])], int(coach["age"]), 0, nation)
 	d["next_id"] = int(d["next_id"]) + 1
 	return coach
 

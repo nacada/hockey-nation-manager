@@ -1893,19 +1893,19 @@ func _render_creator() -> void:
 			var m: Dictionary = _world.get("manager", {})
 			_title.text = "Your manager"
 			_subtitle.text = "This is you: the head of the %s hockey program." % _nation
-			fields = {"first": String(m.get("first", "")), "last": String(m.get("last", "")), "age": 40}
+			fields = {"first": String(m.get("first", "")), "last": String(m.get("last", "")), "age": 40, "nation": _nation}
 			face = m.get("face", {})
 		"edit":
 			var p = _creator_player
 			_title.text = "Edit player"
 			_subtitle.text = "Name, shot, hometown and look. Skills don't change here."
 			fields = {"first": String(p.first_name), "last": String(p.last_name), "position": String(p.position),
-				"hand": String(p.handedness), "hometown": String(p.hometown), "age": int(p.age)}
+				"hand": String(p.handedness), "hometown": String(p.hometown), "age": int(p.age), "nation": String(p.nation)}
 			face = p.get_appearance()
 		_:
 			_title.text = "Create a player"
 			_subtitle.text = "A new teenager in the %s program. His skills are rolled like any prospect's; camps and leagues do the rest." % _nation
-			fields = {"first": "", "last": "", "position": "C", "hand": "L", "hometown": "", "age": 16}
+			fields = {"first": "", "last": "", "position": "C", "hand": "L", "hometown": "", "age": 16, "nation": _nation}
 	view.setup(_creator_mode, face, fields)
 	view.saved.connect(_on_creator_saved)
 	view.cancelled.connect(_on_creator_cancelled)

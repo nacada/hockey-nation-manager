@@ -47,7 +47,7 @@ func setup(mode: String, genome: Dictionary, fields: Dictionary) -> void:
 	_fields = fields.duplicate(true)
 	_rng.randomize()
 	if _genome.is_empty():
-		_genome = FaceGenerator.random_genome(_rng, int(_fields.get("age", 30)), 1)
+		_genome = FaceGenerator.random_genome(_rng, int(_fields.get("age", 30)), 1, String(_fields.get("nation", "")))
 	_build()
 
 
@@ -180,12 +180,12 @@ func _on_step(part: Array, step: int) -> void:
 
 
 func _on_roll(key: String) -> void:
-	_genome = FaceGenerator.reroll_part(_genome, key, _rng, int(_fields.get("age", 30)))
+	_genome = FaceGenerator.reroll_part(_genome, key, _rng, int(_fields.get("age", 30)), String(_fields.get("nation", "")))
 	_refresh()
 
 
 func _on_randomize() -> void:
-	_genome = FaceGenerator.random_genome(_rng, int(_fields.get("age", 30)), 1)
+	_genome = FaceGenerator.random_genome(_rng, int(_fields.get("age", 30)), 1, String(_fields.get("nation", "")))
 	_refresh()
 
 

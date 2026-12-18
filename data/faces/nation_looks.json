@@ -1,0 +1,2631 @@
+{
+ "_note": "Looks by nation: each nation's mix of looks profiles (shares of its people). A profile weights the six natural skin tones (0 very light .. 5 dark), hair colours (black, dark brown, brown, blonde, red, grey) and eye colours (blue, green, brown, grey, hazel, dark blue), and how often men wear facial hair.",
+ "profiles": {
+  "nordic": {
+   "skin": [
+    5,
+    4,
+    1,
+    0.1,
+    0,
+    0
+   ],
+   "hair": [
+    1,
+    3,
+    3,
+    4,
+    0.6,
+    0.2
+   ],
+   "iris": [
+    5,
+    1.5,
+    1,
+    2,
+    1,
+    3
+   ],
+   "beard": 1.0
+  },
+  "celtic": {
+   "skin": [
+    6,
+    3,
+    0.8,
+    0.1,
+    0,
+    0
+   ],
+   "hair": [
+    1.5,
+    4,
+    3,
+    1.5,
+    2.2,
+    0.3
+   ],
+   "iris": [
+    4,
+    2.5,
+    1.5,
+    2,
+    1.5,
+    2
+   ],
+   "beard": 1.0
+  },
+  "west_euro": {
+   "skin": [
+    4,
+    4,
+    1.5,
+    0.2,
+    0.03,
+    0.02
+   ],
+   "hair": [
+    2,
+    4,
+    3,
+    1.6,
+    0.6,
+    0.3
+   ],
+   "iris": [
+    3,
+    1.5,
+    3,
+    1.5,
+    1.5,
+    1.5
+   ],
+   "beard": 1.0
+  },
+  "east_euro": {
+   "skin": [
+    3.5,
+    4,
+    1.5,
+    0.2,
+    0,
+    0
+   ],
+   "hair": [
+    2,
+    4,
+    3,
+    1.6,
+    0.4,
+    0.3
+   ],
+   "iris": [
+    3,
+    1.5,
+    3,
+    2,
+    1.5,
+    1.2
+   ],
+   "beard": 0.9
+  },
+  "south_euro": {
+   "skin": [
+    1,
+    3,
+    4,
+    0.8,
+    0.1,
+    0.03
+   ],
+   "hair": [
+    4,
+    4,
+    1.5,
+    0.3,
+    0.1,
+    0.3
+   ],
+   "iris": [
+    1,
+    1,
+    5,
+    0.5,
+    2,
+    0.3
+   ],
+   "beard": 1.1
+  },
+  "caucasus": {
+   "skin": [
+    0.6,
+    2.5,
+    4,
+    1,
+    0.1,
+    0
+   ],
+   "hair": [
+    5,
+    3.5,
+    0.8,
+    0.1,
+    0.1,
+    0.3
+   ],
+   "iris": [
+    0.4,
+    0.6,
+    5,
+    0.3,
+    2,
+    0.1
+   ],
+   "beard": 1.3
+  },
+  "arab": {
+   "skin": [
+    0.3,
+    1.5,
+    4,
+    3,
+    0.5,
+    0.1
+   ],
+   "hair": [
+    6,
+    3,
+    0.5,
+    0.05,
+    0.05,
+    0.3
+   ],
+   "iris": [
+    0.2,
+    0.5,
+    6,
+    0.2,
+    1.5,
+    0
+   ],
+   "beard": 1.4
+  },
+  "persian": {
+   "skin": [
+    0.4,
+    2,
+    4,
+    2,
+    0.2,
+    0
+   ],
+   "hair": [
+    6,
+    3,
+    0.4,
+    0.05,
+    0.05,
+    0.3
+   ],
+   "iris": [
+    0.3,
+    0.6,
+    6,
+    0.2,
+    1.8,
+    0
+   ],
+   "beard": 1.4
+  },
+  "south_asian": {
+   "skin": [
+    0,
+    0.3,
+    1.5,
+    4,
+    3,
+    1
+   ],
+   "hair": [
+    7,
+    2,
+    0.2,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0.1,
+    7,
+    0,
+    1,
+    0
+   ],
+   "beard": 1.1
+  },
+  "himalayan": {
+   "skin": [
+    0.3,
+    2,
+    3.5,
+    2.5,
+    0.5,
+    0
+   ],
+   "hair": [
+    7,
+    2,
+    0.2,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    7,
+    0,
+    0.6,
+    0
+   ],
+   "beard": 0.5
+  },
+  "east_asian": {
+   "skin": [
+    1.5,
+    4,
+    3,
+    0.5,
+    0,
+    0
+   ],
+   "hair": [
+    8,
+    1.5,
+    0.1,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    7,
+    0,
+    0.5,
+    0
+   ],
+   "beard": 0.4
+  },
+  "southeast_asian": {
+   "skin": [
+    0.3,
+    2,
+    4,
+    2.5,
+    0.5,
+    0
+   ],
+   "hair": [
+    8,
+    1,
+    0.1,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    7,
+    0,
+    0.5,
+    0
+   ],
+   "beard": 0.5
+  },
+  "central_asian": {
+   "skin": [
+    0.8,
+    3.5,
+    3.5,
+    0.8,
+    0,
+    0
+   ],
+   "hair": [
+    7,
+    2,
+    0.3,
+    0.02,
+    0,
+    0.3
+   ],
+   "iris": [
+    0.1,
+    0.2,
+    6,
+    0.2,
+    1,
+    0
+   ],
+   "beard": 0.7
+  },
+  "west_african": {
+   "skin": [
+    0,
+    0,
+    0.1,
+    0.8,
+    3.5,
+    5.5
+   ],
+   "hair": [
+    9,
+    0.5,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.8
+  },
+  "east_african": {
+   "skin": [
+    0,
+    0,
+    0.2,
+    1.5,
+    4,
+    4
+   ],
+   "hair": [
+    9,
+    0.5,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.8
+  },
+  "afro_caribbean": {
+   "skin": [
+    0,
+    0.1,
+    0.5,
+    2,
+    4,
+    3.5
+   ],
+   "hair": [
+    9,
+    0.7,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.4,
+    0
+   ],
+   "beard": 0.9
+  },
+  "mestizo": {
+   "skin": [
+    0.6,
+    2.2,
+    4,
+    2.5,
+    0.6,
+    0.1
+   ],
+   "hair": [
+    5,
+    4,
+    0.8,
+    0.1,
+    0.05,
+    0.3
+   ],
+   "iris": [
+    0.3,
+    0.4,
+    6,
+    0.2,
+    1.5,
+    0.1
+   ],
+   "beard": 0.9
+  },
+  "indigenous_americas": {
+   "skin": [
+    0,
+    0.8,
+    3,
+    4,
+    1,
+    0
+   ],
+   "hair": [
+    9,
+    1,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.5,
+    0
+   ],
+   "beard": 0.4
+  },
+  "polynesian": {
+   "skin": [
+    0,
+    0.3,
+    1.5,
+    4,
+    3,
+    0.5
+   ],
+   "hair": [
+    9,
+    1,
+    0.1,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.9
+  },
+  "melanesian": {
+   "skin": [
+    0,
+    0,
+    0.3,
+    1.5,
+    4,
+    4
+   ],
+   "hair": [
+    9,
+    0.6,
+    0.1,
+    0.2,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.9
+  },
+  "micronesian": {
+   "skin": [
+    0,
+    0.3,
+    2,
+    4,
+    2,
+    0.3
+   ],
+   "hair": [
+    9,
+    1,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.6
+  },
+  "malagasy": {
+   "skin": [
+    0,
+    0.2,
+    1.5,
+    3.5,
+    3,
+    1.5
+   ],
+   "hair": [
+    9,
+    1,
+    0,
+    0,
+    0,
+    0.3
+   ],
+   "iris": [
+    0,
+    0,
+    8,
+    0,
+    0.3,
+    0
+   ],
+   "beard": 0.6
+  }
+ },
+ "nations": {
+  "Russia": [
+   [
+    "east_euro",
+    0.82
+   ],
+   [
+    "central_asian",
+    0.1
+   ],
+   [
+    "caucasus",
+    0.06
+   ],
+   [
+    "east_asian",
+    0.02
+   ]
+  ],
+  "Switzerland": [
+   [
+    "west_euro",
+    0.82
+   ],
+   [
+    "south_euro",
+    0.12
+   ],
+   [
+    "caucasus",
+    0.03
+   ],
+   [
+    "west_african",
+    0.03
+   ]
+  ],
+  "Canada": [
+   [
+    "west_euro",
+    0.72
+   ],
+   [
+    "east_asian",
+    0.07
+   ],
+   [
+    "south_asian",
+    0.07
+   ],
+   [
+    "indigenous_americas",
+    0.05
+   ],
+   [
+    "afro_caribbean",
+    0.04
+   ],
+   [
+    "southeast_asian",
+    0.03
+   ],
+   [
+    "arab",
+    0.02
+   ]
+  ],
+  "United States": [
+   [
+    "west_euro",
+    0.6
+   ],
+   [
+    "mestizo",
+    0.14
+   ],
+   [
+    "afro_caribbean",
+    0.13
+   ],
+   [
+    "east_asian",
+    0.05
+   ],
+   [
+    "south_asian",
+    0.03
+   ],
+   [
+    "celtic",
+    0.03
+   ],
+   [
+    "indigenous_americas",
+    0.01
+   ],
+   [
+    "arab",
+    0.01
+   ]
+  ],
+  "Finland": [
+   [
+    "nordic",
+    0.96
+   ],
+   [
+    "east_euro",
+    0.02
+   ],
+   [
+    "east_african",
+    0.02
+   ]
+  ],
+  "Sweden": [
+   [
+    "nordic",
+    0.84
+   ],
+   [
+    "arab",
+    0.06
+   ],
+   [
+    "west_euro",
+    0.03
+   ],
+   [
+    "east_african",
+    0.03
+   ],
+   [
+    "caucasus",
+    0.02
+   ],
+   [
+    "south_euro",
+    0.02
+   ]
+  ],
+  "Czechia": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "Germany": [
+   [
+    "west_euro",
+    0.85
+   ],
+   [
+    "caucasus",
+    0.06
+   ],
+   [
+    "east_euro",
+    0.05
+   ],
+   [
+    "arab",
+    0.02
+   ],
+   [
+    "west_african",
+    0.02
+   ]
+  ],
+  "Slovakia": [
+   [
+    "east_euro",
+    1.0
+   ]
+  ],
+  "Latvia": [
+   [
+    "nordic",
+    0.6
+   ],
+   [
+    "east_euro",
+    0.4
+   ]
+  ],
+  "Denmark": [
+   [
+    "nordic",
+    0.9
+   ],
+   [
+    "caucasus",
+    0.04
+   ],
+   [
+    "arab",
+    0.04
+   ],
+   [
+    "west_african",
+    0.02
+   ]
+  ],
+  "Norway": [
+   [
+    "nordic",
+    0.88
+   ],
+   [
+    "arab",
+    0.04
+   ],
+   [
+    "east_african",
+    0.03
+   ],
+   [
+    "south_asian",
+    0.03
+   ],
+   [
+    "east_euro",
+    0.02
+   ]
+  ],
+  "Austria": [
+   [
+    "west_euro",
+    0.87
+   ],
+   [
+    "south_euro",
+    0.06
+   ],
+   [
+    "caucasus",
+    0.05
+   ],
+   [
+    "west_african",
+    0.02
+   ]
+  ],
+  "Slovenia": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "Kazakhstan": [
+   [
+    "central_asian",
+    0.68
+   ],
+   [
+    "east_euro",
+    0.3
+   ],
+   [
+    "caucasus",
+    0.02
+   ]
+  ],
+  "France": [
+   [
+    "west_euro",
+    0.76
+   ],
+   [
+    "arab",
+    0.09
+   ],
+   [
+    "west_african",
+    0.07
+   ],
+   [
+    "south_euro",
+    0.06
+   ],
+   [
+    "southeast_asian",
+    0.02
+   ]
+  ],
+  "Italy": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Hungary": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "Belarus": [
+   [
+    "east_euro",
+    1.0
+   ]
+  ],
+  "United Kingdom": [
+   [
+    "west_euro",
+    0.75
+   ],
+   [
+    "south_asian",
+    0.08
+   ],
+   [
+    "celtic",
+    0.07
+   ],
+   [
+    "afro_caribbean",
+    0.04
+   ],
+   [
+    "west_african",
+    0.02
+   ],
+   [
+    "east_asian",
+    0.02
+   ],
+   [
+    "arab",
+    0.02
+   ]
+  ],
+  "Ukraine": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "Poland": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "Japan": [
+   [
+    "east_asian",
+    0.99
+   ],
+   [
+    "west_euro",
+    0.01
+   ]
+  ],
+  "Romania": [
+   [
+    "east_euro",
+    1.0
+   ]
+  ],
+  "Lithuania": [
+   [
+    "east_euro",
+    1
+   ]
+  ],
+  "South Korea": [
+   [
+    "east_asian",
+    1.0
+   ]
+  ],
+  "Estonia": [
+   [
+    "nordic",
+    0.7
+   ],
+   [
+    "east_euro",
+    0.3
+   ]
+  ],
+  "China": [
+   [
+    "east_asian",
+    0.97
+   ],
+   [
+    "central_asian",
+    0.03
+   ]
+  ],
+  "Spain": [
+   [
+    "south_euro",
+    1.0
+   ]
+  ],
+  "Netherlands": [
+   [
+    "west_euro",
+    0.82
+   ],
+   [
+    "afro_caribbean",
+    0.05
+   ],
+   [
+    "arab",
+    0.04
+   ],
+   [
+    "caucasus",
+    0.03
+   ],
+   [
+    "southeast_asian",
+    0.03
+   ],
+   [
+    "south_asian",
+    0.03
+   ]
+  ],
+  "Croatia": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Serbia": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Iceland": [
+   [
+    "nordic",
+    0.96
+   ],
+   [
+    "east_euro",
+    0.04
+   ]
+  ],
+  "Bulgaria": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "United Arab Emirates": [
+   [
+    "arab",
+    0.9
+   ],
+   [
+    "south_asian",
+    0.06
+   ],
+   [
+    "persian",
+    0.04
+   ]
+  ],
+  "Georgia": [
+   [
+    "caucasus",
+    1
+   ]
+  ],
+  "Chinese Taipei": [
+   [
+    "east_asian",
+    1
+   ]
+  ],
+  "Turkey": [
+   [
+    "caucasus",
+    0.8
+   ],
+   [
+    "south_euro",
+    0.1
+   ],
+   [
+    "arab",
+    0.1
+   ]
+  ],
+  "South Africa": [
+   [
+    "west_african",
+    0.8
+   ],
+   [
+    "mestizo",
+    0.09
+   ],
+   [
+    "west_euro",
+    0.08
+   ],
+   [
+    "south_asian",
+    0.03
+   ]
+  ],
+  "Kyrgyzstan": [
+   [
+    "central_asian",
+    0.9
+   ],
+   [
+    "east_euro",
+    0.1
+   ]
+  ],
+  "Thailand": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Bosnia and Herzegovina": [
+   [
+    "south_euro",
+    1.0
+   ]
+  ],
+  "Australia": [
+   [
+    "west_euro",
+    0.72
+   ],
+   [
+    "east_asian",
+    0.11
+   ],
+   [
+    "south_asian",
+    0.05
+   ],
+   [
+    "celtic",
+    0.04
+   ],
+   [
+    "arab",
+    0.03
+   ],
+   [
+    "southeast_asian",
+    0.03
+   ],
+   [
+    "polynesian",
+    0.02
+   ]
+  ],
+  "Belgium": [
+   [
+    "west_euro",
+    0.84
+   ],
+   [
+    "arab",
+    0.07
+   ],
+   [
+    "west_african",
+    0.05
+   ],
+   [
+    "caucasus",
+    0.04
+   ]
+  ],
+  "Israel": [
+   [
+    "south_euro",
+    0.4
+   ],
+   [
+    "arab",
+    0.3
+   ],
+   [
+    "east_euro",
+    0.25
+   ],
+   [
+    "east_african",
+    0.05
+   ]
+  ],
+  "Hong Kong": [
+   [
+    "east_asian",
+    0.95
+   ],
+   [
+    "west_euro",
+    0.03
+   ],
+   [
+    "south_asian",
+    0.02
+   ]
+  ],
+  "New Zealand": [
+   [
+    "west_euro",
+    0.66
+   ],
+   [
+    "polynesian",
+    0.22
+   ],
+   [
+    "east_asian",
+    0.08
+   ],
+   [
+    "south_asian",
+    0.04
+   ]
+  ],
+  "Kuwait": [
+   [
+    "arab",
+    0.92
+   ],
+   [
+    "persian",
+    0.05
+   ],
+   [
+    "south_asian",
+    0.03
+   ]
+  ],
+  "Iran": [
+   [
+    "persian",
+    0.85
+   ],
+   [
+    "caucasus",
+    0.1
+   ],
+   [
+    "arab",
+    0.05
+   ]
+  ],
+  "Turkmenistan": [
+   [
+    "central_asian",
+    1
+   ]
+  ],
+  "Mexico": [
+   [
+    "mestizo",
+    0.75
+   ],
+   [
+    "indigenous_americas",
+    0.12
+   ],
+   [
+    "south_euro",
+    0.12
+   ],
+   [
+    "afro_caribbean",
+    0.01
+   ]
+  ],
+  "Luxembourg": [
+   [
+    "west_euro",
+    0.85
+   ],
+   [
+    "south_euro",
+    0.15
+   ]
+  ],
+  "North Korea": [
+   [
+    "east_asian",
+    1.0
+   ]
+  ],
+  "Mongolia": [
+   [
+    "central_asian",
+    0.9
+   ],
+   [
+    "east_asian",
+    0.1
+   ]
+  ],
+  "Philippines": [
+   [
+    "southeast_asian",
+    0.95
+   ],
+   [
+    "east_asian",
+    0.03
+   ],
+   [
+    "south_euro",
+    0.02
+   ]
+  ],
+  "Singapore": [
+   [
+    "east_asian",
+    0.75
+   ],
+   [
+    "southeast_asian",
+    0.14
+   ],
+   [
+    "south_asian",
+    0.09
+   ],
+   [
+    "west_euro",
+    0.02
+   ]
+  ],
+  "Indonesia": [
+   [
+    "southeast_asian",
+    0.95
+   ],
+   [
+    "east_asian",
+    0.03
+   ],
+   [
+    "melanesian",
+    0.02
+   ]
+  ],
+  "Malaysia": [
+   [
+    "southeast_asian",
+    0.62
+   ],
+   [
+    "east_asian",
+    0.23
+   ],
+   [
+    "melanesian",
+    0.08
+   ],
+   [
+    "south_asian",
+    0.07
+   ]
+  ],
+  "Uzbekistan": [
+   [
+    "central_asian",
+    1
+   ]
+  ],
+  "Armenia": [
+   [
+    "caucasus",
+    1
+   ]
+  ],
+  "India": [
+   [
+    "south_asian",
+    0.92
+   ],
+   [
+    "himalayan",
+    0.08
+   ]
+  ],
+  "Brazil": [
+   [
+    "mestizo",
+    0.45
+   ],
+   [
+    "south_euro",
+    0.43
+   ],
+   [
+    "afro_caribbean",
+    0.1
+   ],
+   [
+    "east_asian",
+    0.02
+   ]
+  ],
+  "Saudi Arabia": [
+   [
+    "arab",
+    0.95
+   ],
+   [
+    "east_african",
+    0.05
+   ]
+  ],
+  "Argentina": [
+   [
+    "south_euro",
+    0.75
+   ],
+   [
+    "mestizo",
+    0.23
+   ],
+   [
+    "east_euro",
+    0.02
+   ]
+  ],
+  "Ireland": [
+   [
+    "celtic",
+    0.9
+   ],
+   [
+    "west_euro",
+    0.06
+   ],
+   [
+    "west_african",
+    0.02
+   ],
+   [
+    "east_euro",
+    0.02
+   ]
+  ],
+  "Bangladesh": [
+   [
+    "south_asian",
+    1
+   ]
+  ],
+  "Vietnam": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Pakistan": [
+   [
+    "south_asian",
+    0.75
+   ],
+   [
+    "persian",
+    0.25
+   ]
+  ],
+  "Egypt": [
+   [
+    "arab",
+    0.95
+   ],
+   [
+    "east_african",
+    0.05
+   ]
+  ],
+  "Chile": [
+   [
+    "mestizo",
+    0.6
+   ],
+   [
+    "south_euro",
+    0.38
+   ],
+   [
+    "indigenous_americas",
+    0.02
+   ]
+  ],
+  "Colombia": [
+   [
+    "mestizo",
+    0.75
+   ],
+   [
+    "afro_caribbean",
+    0.12
+   ],
+   [
+    "south_euro",
+    0.1
+   ],
+   [
+    "indigenous_americas",
+    0.03
+   ]
+  ],
+  "Nigeria": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Portugal": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Peru": [
+   [
+    "mestizo",
+    0.6
+   ],
+   [
+    "indigenous_americas",
+    0.25
+   ],
+   [
+    "south_euro",
+    0.12
+   ],
+   [
+    "east_asian",
+    0.03
+   ]
+  ],
+  "Greece": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Qatar": [
+   [
+    "arab",
+    0.92
+   ],
+   [
+    "south_asian",
+    0.04
+   ],
+   [
+    "persian",
+    0.04
+   ]
+  ],
+  "Algeria": [
+   [
+    "arab",
+    0.97
+   ],
+   [
+    "south_euro",
+    0.03
+   ]
+  ],
+  "Azerbaijan": [
+   [
+    "caucasus",
+    1
+   ]
+  ],
+  "Morocco": [
+   [
+    "arab",
+    0.97
+   ],
+   [
+    "south_euro",
+    0.03
+   ]
+  ],
+  "Ecuador": [
+   [
+    "mestizo",
+    0.75
+   ],
+   [
+    "indigenous_americas",
+    0.15
+   ],
+   [
+    "afro_caribbean",
+    0.07
+   ],
+   [
+    "south_euro",
+    0.03
+   ]
+  ],
+  "Puerto Rico": [
+   [
+    "mestizo",
+    0.6
+   ],
+   [
+    "south_euro",
+    0.3
+   ],
+   [
+    "afro_caribbean",
+    0.1
+   ]
+  ],
+  "Oman": [
+   [
+    "arab",
+    0.85
+   ],
+   [
+    "south_asian",
+    0.1
+   ],
+   [
+    "east_african",
+    0.05
+   ]
+  ],
+  "Kenya": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Sri Lanka": [
+   [
+    "south_asian",
+    1.0
+   ]
+  ],
+  "Macau": [
+   [
+    "east_asian",
+    0.92
+   ],
+   [
+    "south_euro",
+    0.08
+   ]
+  ],
+  "Venezuela": [
+   [
+    "mestizo",
+    0.7
+   ],
+   [
+    "south_euro",
+    0.2
+   ],
+   [
+    "afro_caribbean",
+    0.1
+   ]
+  ],
+  "Costa Rica": [
+   [
+    "mestizo",
+    0.8
+   ],
+   [
+    "south_euro",
+    0.15
+   ],
+   [
+    "afro_caribbean",
+    0.05
+   ]
+  ],
+  "Uruguay": [
+   [
+    "south_euro",
+    0.8
+   ],
+   [
+    "mestizo",
+    0.12
+   ],
+   [
+    "afro_caribbean",
+    0.08
+   ]
+  ],
+  "Ghana": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Cyprus": [
+   [
+    "south_euro",
+    0.8
+   ],
+   [
+    "caucasus",
+    0.2
+   ]
+  ],
+  "Jordan": [
+   [
+    "arab",
+    0.95
+   ],
+   [
+    "caucasus",
+    0.05
+   ]
+  ],
+  "Malta": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Bahrain": [
+   [
+    "arab",
+    0.85
+   ],
+   [
+    "persian",
+    0.1
+   ],
+   [
+    "south_asian",
+    0.05
+   ]
+  ],
+  "Nepal": [
+   [
+    "himalayan",
+    0.6
+   ],
+   [
+    "south_asian",
+    0.4
+   ]
+  ],
+  "Tajikistan": [
+   [
+    "persian",
+    0.8
+   ],
+   [
+    "central_asian",
+    0.2
+   ]
+  ],
+  "Tunisia": [
+   [
+    "arab",
+    0.95
+   ],
+   [
+    "south_euro",
+    0.05
+   ]
+  ],
+  "Bolivia": [
+   [
+    "mestizo",
+    0.5
+   ],
+   [
+    "indigenous_americas",
+    0.45
+   ],
+   [
+    "south_euro",
+    0.05
+   ]
+  ],
+  "North Macedonia": [
+   [
+    "south_euro",
+    1.0
+   ]
+  ],
+  "Moldova": [
+   [
+    "east_euro",
+    1.0
+   ]
+  ],
+  "Cambodia": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Andorra": [
+   [
+    "south_euro",
+    0.9
+   ],
+   [
+    "west_euro",
+    0.1
+   ]
+  ],
+  "Kosovo": [
+   [
+    "south_euro",
+    1.0
+   ]
+  ],
+  "Lebanon": [
+   [
+    "arab",
+    0.7
+   ],
+   [
+    "south_euro",
+    0.3
+   ]
+  ],
+  "Monaco": [
+   [
+    "south_euro",
+    0.6
+   ],
+   [
+    "west_euro",
+    0.4
+   ]
+  ],
+  "Jamaica": [
+   [
+    "afro_caribbean",
+    0.95
+   ],
+   [
+    "south_asian",
+    0.02
+   ],
+   [
+    "west_euro",
+    0.02
+   ],
+   [
+    "east_asian",
+    0.01
+   ]
+  ],
+  "Liechtenstein": [
+   [
+    "west_euro",
+    1.0
+   ]
+  ],
+  "Montenegro": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Brunei": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Namibia": [
+   [
+    "west_african",
+    0.88
+   ],
+   [
+    "west_euro",
+    0.06
+   ],
+   [
+    "mestizo",
+    0.06
+   ]
+  ],
+  "Fiji": [
+   [
+    "melanesian",
+    0.57
+   ],
+   [
+    "south_asian",
+    0.38
+   ],
+   [
+    "polynesian",
+    0.05
+   ]
+  ],
+  "Cook Islands": [
+   [
+    "polynesian",
+    0.95
+   ],
+   [
+    "west_euro",
+    0.05
+   ]
+  ],
+  "Iraq": [
+   [
+    "arab",
+    0.85
+   ],
+   [
+    "persian",
+    0.15
+   ]
+  ],
+  "Ethiopia": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Dominican Republic": [
+   [
+    "mestizo",
+    0.72
+   ],
+   [
+    "afro_caribbean",
+    0.16
+   ],
+   [
+    "south_euro",
+    0.12
+   ]
+  ],
+  "Cuba": [
+   [
+    "south_euro",
+    0.6
+   ],
+   [
+    "mestizo",
+    0.27
+   ],
+   [
+    "afro_caribbean",
+    0.13
+   ]
+  ],
+  "Guatemala": [
+   [
+    "mestizo",
+    0.55
+   ],
+   [
+    "indigenous_americas",
+    0.44
+   ],
+   [
+    "south_euro",
+    0.01
+   ]
+  ],
+  "Angola": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Panama": [
+   [
+    "mestizo",
+    0.68
+   ],
+   [
+    "afro_caribbean",
+    0.15
+   ],
+   [
+    "indigenous_americas",
+    0.12
+   ],
+   [
+    "south_euro",
+    0.05
+   ]
+  ],
+  "Tanzania": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Ivory Coast": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "DR Congo": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Myanmar": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Afghanistan": [
+   [
+    "persian",
+    0.8
+   ],
+   [
+    "central_asian",
+    0.2
+   ]
+  ],
+  "Albania": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Libya": [
+   [
+    "arab",
+    0.95
+   ],
+   [
+    "west_african",
+    0.05
+   ]
+  ],
+  "Uganda": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Cameroon": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Paraguay": [
+   [
+    "mestizo",
+    1
+   ]
+  ],
+  "El Salvador": [
+   [
+    "mestizo",
+    1
+   ]
+  ],
+  "Honduras": [
+   [
+    "mestizo",
+    1
+   ]
+  ],
+  "Papua New Guinea": [
+   [
+    "melanesian",
+    1.0
+   ]
+  ],
+  "Senegal": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Sudan": [
+   [
+    "arab",
+    0.6
+   ],
+   [
+    "east_african",
+    0.4
+   ]
+  ],
+  "Zimbabwe": [
+   [
+    "west_african",
+    0.98
+   ],
+   [
+    "west_euro",
+    0.02
+   ]
+  ],
+  "Trinidad and Tobago": [
+   [
+    "afro_caribbean",
+    0.37
+   ],
+   [
+    "south_asian",
+    0.36
+   ],
+   [
+    "mestizo",
+    0.24
+   ],
+   [
+    "east_asian",
+    0.03
+   ]
+  ],
+  "Zambia": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Guinea": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Syria": [
+   [
+    "arab",
+    0.9
+   ],
+   [
+    "caucasus",
+    0.1
+   ]
+  ],
+  "Yemen": [
+   [
+    "arab",
+    1
+   ]
+  ],
+  "Mali": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Mozambique": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Haiti": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Benin": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Botswana": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Burkina Faso": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Gabon": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Palestine": [
+   [
+    "arab",
+    1.0
+   ]
+  ],
+  "Guyana": [
+   [
+    "south_asian",
+    0.4
+   ],
+   [
+    "afro_caribbean",
+    0.3
+   ],
+   [
+    "mestizo",
+    0.2
+   ],
+   [
+    "indigenous_americas",
+    0.1
+   ]
+  ],
+  "Nicaragua": [
+   [
+    "mestizo",
+    1
+   ]
+  ],
+  "Niger": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Madagascar": [
+   [
+    "malagasy",
+    1
+   ]
+  ],
+  "Laos": [
+   [
+    "southeast_asian",
+    1
+   ]
+  ],
+  "Congo": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Bahamas": [
+   [
+    "afro_caribbean",
+    0.9
+   ],
+   [
+    "west_euro",
+    0.1
+   ]
+  ],
+  "Mauritius": [
+   [
+    "south_asian",
+    0.66
+   ],
+   [
+    "afro_caribbean",
+    0.3
+   ],
+   [
+    "east_asian",
+    0.03
+   ],
+   [
+    "west_euro",
+    0.01
+   ]
+  ],
+  "Rwanda": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Chad": [
+   [
+    "west_african",
+    0.6
+   ],
+   [
+    "arab",
+    0.4
+   ]
+  ],
+  "Malawi": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Equatorial Guinea": [
+   [
+    "west_african",
+    1.0
+   ]
+  ],
+  "Somalia": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Mauritania": [
+   [
+    "arab",
+    0.6
+   ],
+   [
+    "west_african",
+    0.4
+   ]
+  ],
+  "Togo": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Maldives": [
+   [
+    "south_asian",
+    1
+   ]
+  ],
+  "Barbados": [
+   [
+    "afro_caribbean",
+    0.92
+   ],
+   [
+    "west_euro",
+    0.08
+   ]
+  ],
+  "Eswatini": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "South Sudan": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "San Marino": [
+   [
+    "south_euro",
+    1
+   ]
+  ],
+  "Djibouti": [
+   [
+    "east_african",
+    0.9
+   ],
+   [
+    "arab",
+    0.1
+   ]
+  ],
+  "Liberia": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Sierra Leone": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Bhutan": [
+   [
+    "himalayan",
+    1
+   ]
+  ],
+  "Suriname": [
+   [
+    "afro_caribbean",
+    0.37
+   ],
+   [
+    "south_asian",
+    0.27
+   ],
+   [
+    "southeast_asian",
+    0.14
+   ],
+   [
+    "mestizo",
+    0.13
+   ],
+   [
+    "indigenous_americas",
+    0.05
+   ],
+   [
+    "east_asian",
+    0.04
+   ]
+  ],
+  "Belize": [
+   [
+    "mestizo",
+    0.52
+   ],
+   [
+    "afro_caribbean",
+    0.4
+   ],
+   [
+    "indigenous_americas",
+    0.08
+   ]
+  ],
+  "Burundi": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Central African Republic": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Cabo Verde": [
+   [
+    "afro_caribbean",
+    0.7
+   ],
+   [
+    "south_euro",
+    0.3
+   ]
+  ],
+  "Saint Lucia": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Gambia": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Lesotho": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Timor-Leste": [
+   [
+    "southeast_asian",
+    0.7
+   ],
+   [
+    "melanesian",
+    0.3
+   ]
+  ],
+  "Antigua and Barbuda": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Eritrea": [
+   [
+    "east_african",
+    1
+   ]
+  ],
+  "Guinea-Bissau": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Seychelles": [
+   [
+    "afro_caribbean",
+    0.7
+   ],
+   [
+    "south_asian",
+    0.15
+   ],
+   [
+    "west_euro",
+    0.15
+   ]
+  ],
+  "Solomon Islands": [
+   [
+    "melanesian",
+    1
+   ]
+  ],
+  "Grenada": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Comoros": [
+   [
+    "east_african",
+    0.7
+   ],
+   [
+    "arab",
+    0.3
+   ]
+  ],
+  "Vanuatu": [
+   [
+    "melanesian",
+    1
+   ]
+  ],
+  "Saint Kitts and Nevis": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Saint Vincent and the Grenadines": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Samoa": [
+   [
+    "polynesian",
+    1
+   ]
+  ],
+  "Dominica": [
+   [
+    "afro_caribbean",
+    1
+   ]
+  ],
+  "Sao Tome and Principe": [
+   [
+    "west_african",
+    1
+   ]
+  ],
+  "Vatican City": [
+   [
+    "south_euro",
+    0.7
+   ],
+   [
+    "west_euro",
+    0.3
+   ]
+  ],
+  "Tonga": [
+   [
+    "polynesian",
+    1
+   ]
+  ],
+  "Micronesia": [
+   [
+    "micronesian",
+    1
+   ]
+  ],
+  "Kiribati": [
+   [
+    "micronesian",
+    1
+   ]
+  ],
+  "Marshall Islands": [
+   [
+    "micronesian",
+    1
+   ]
+  ],
+  "Palau": [
+   [
+    "micronesian",
+    1
+   ]
+  ],
+  "Nauru": [
+   [
+    "micronesian",
+    1
+   ]
+  ],
+  "Tuvalu": [
+   [
+    "polynesian",
+    1
+   ]
+  ]
+ }
+}
