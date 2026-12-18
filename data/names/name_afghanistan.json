@@ -1,0 +1,52 @@
+{
+ "nation": "Afghanistan",
+ "groups": [
+  {
+   "culture": "afghan",
+   "weight": 1,
+   "first": [
+    "Ahmad",
+    "Mohammad",
+    "Abdul",
+    "Rahmatullah",
+    "Najibullah",
+    "Hamid",
+    "Farid",
+    "Wahid",
+    "Sayed",
+    "Zabihullah",
+    "Rashid",
+    "Karim",
+    "Nasir",
+    "Omid",
+    "Masoud",
+    "Jawad",
+    "Sohail",
+    "Mujtaba",
+    "Noor",
+    "Ibrahim"
+   ],
+   "last": [
+    "Ahmadzai",
+    "Popalzai",
+    "Barakzai",
+    "Durrani",
+    "Hotak",
+    "Karimi",
+    "Stanikzai",
+    "Wardak",
+    "Safi",
+    "Amiri",
+    "Rahimi",
+    "Noori",
+    "Sultani",
+    "Mohammadi",
+    "Haidari",
+    "Rasuli",
+    "Naseri",
+    "Sharifi",
+    "Qaderi"
+   ]
+  }
+ ]
+}

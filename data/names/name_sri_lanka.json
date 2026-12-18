@@ -1,0 +1,48 @@
+{
+ "nation": "Sri Lanka",
+ "groups": [
+  {
+   "culture": "sinhala",
+   "weight": 1,
+   "first": [
+    "Kasun",
+    "Dinesh",
+    "Nuwan",
+    "Chamara",
+    "Lahiru",
+    "Dimuth",
+    "Tharindu",
+    "Kusal",
+    "Dhananjaya",
+    "Angelo",
+    "Mahela",
+    "Kumar",
+    "Ruwan",
+    "Sanath",
+    "Thilina",
+    "Pradeep",
+    "Chathura",
+    "Isuru",
+    "Dasun",
+    "Janith"
+   ],
+   "last": [
+    "Perera",
+    "Fernando",
+    "de Silva",
+    "Jayawardena",
+    "Bandara",
+    "Silva",
+    "Dissanayake",
+    "Kumara",
+    "Rathnayake",
+    "Wickramasinghe",
+    "Herath",
+    "Gunawardena",
+    "Senanayake",
+    "Mendis",
+    "Wijesinghe"
+   ]
+  }
+ ]
+}

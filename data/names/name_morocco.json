@@ -1,0 +1,61 @@
+{
+ "nation": "Morocco",
+ "groups": [
+  {
+   "culture": "maghreb",
+   "weight": 1,
+   "first": [
+    "Mohamed",
+    "Youssef",
+    "Amine",
+    "Mehdi",
+    "Karim",
+    "Rachid",
+    "Hamza",
+    "Ayoub",
+    "Bilal",
+    "Yassine",
+    "Anis",
+    "Walid",
+    "Sofiane",
+    "Nassim",
+    "Ilyes",
+    "Riad",
+    "Adel",
+    "Hichem",
+    "Samir",
+    "Nabil",
+    "Omar",
+    "Zakaria",
+    "Oussama",
+    "Houssem",
+    "Achraf"
+   ],
+   "last": [
+    "Benali",
+    "Bouzid",
+    "Belkacem",
+    "Haddad",
+    "Mansouri",
+    "Saidi",
+    "Amrani",
+    "Benmoussa",
+    "Bennani",
+    "El Idrissi",
+    "Alaoui",
+    "Tazi",
+    "Chraibi",
+    "Benjelloun",
+    "Trabelsi",
+    "Jebali",
+    "Ben Salah",
+    "Gharbi",
+    "Bouazizi",
+    "Belhanda",
+    "Khazri",
+    "Msakni",
+    "Chaouachi"
+   ]
+  }
+ ]
+}

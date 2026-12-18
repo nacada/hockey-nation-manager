@@ -41,6 +41,12 @@ editor); "untested" means it passed static checks only.
   new career adds its players (any age, with the pack's skills and faces) before the first month.
 - Community list lives in the repo's `community/` folder (with an example pack). The game can only
   download from it while the repository is public.
+- **Names true to each nation.** Every nation has its own names file (`data/names/name_<nation>.json`)
+  with first names and surnames from its cultures: Karlsson and Lindqvist in Sweden, Lin and Wang
+  in China, Tremblay and Gagnon for French Canadians, Tupou in Tonga. Nations with several cultures
+  mix them by share (Canada 72% English / 28% French; Switzerland German, French and Italian), and
+  first and last names always come from the same culture. New players and coaches use them; older
+  saves keep their existing names.
 
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,

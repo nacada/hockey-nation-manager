@@ -1,0 +1,53 @@
+{
+ "nation": "Azerbaijan",
+ "groups": [
+  {
+   "culture": "azerbaijani",
+   "weight": 1,
+   "first": [
+    "Ali",
+    "Hüseyn",
+    "Murad",
+    "Rashad",
+    "Elvin",
+    "Farid",
+    "Kamran",
+    "Orxan",
+    "Tural",
+    "Ramil",
+    "Ilkin",
+    "Emin",
+    "Anar",
+    "Nijat",
+    "Vusal",
+    "Ruslan",
+    "Javid",
+    "Samir",
+    "Elnur",
+    "Togrul"
+   ],
+   "last": [
+    "Aliyev",
+    "Mammadov",
+    "Hasanov",
+    "Huseynov",
+    "Guliyev",
+    "Ismayilov",
+    "Abbasov",
+    "Rzayev",
+    "Musayev",
+    "Jafarov",
+    "Hajiyev",
+    "Ibrahimov",
+    "Gasimov",
+    "Valiyev",
+    "Nasirov",
+    "Suleymanov",
+    "Babayev",
+    "Karimov",
+    "Rahimov",
+    "Shukurov"
+   ]
+  }
+ ]
+}

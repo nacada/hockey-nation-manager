@@ -1,0 +1,60 @@
+{
+ "nation": "Myanmar",
+ "groups": [
+  {
+   "culture": "mainland sea",
+   "weight": 1,
+   "first": [
+    "Sokha",
+    "Dara",
+    "Vannak",
+    "Rithy",
+    "Pisey",
+    "Bunthoeun",
+    "Sovann",
+    "Chanthavong",
+    "Somphone",
+    "Khamla",
+    "Bounmy",
+    "Souksavanh",
+    "Aung",
+    "Min",
+    "Kyaw",
+    "Thura",
+    "Zaw",
+    "Htet",
+    "Naing",
+    "Ye",
+    "Win",
+    "Tun"
+   ],
+   "last": [
+    "Sok",
+    "Chea",
+    "Kim",
+    "Heng",
+    "Chan",
+    "Mean",
+    "Seng",
+    "Phan",
+    "Keo",
+    "Vongsa",
+    "Phommachanh",
+    "Sisavath",
+    "Keomany",
+    "Inthavong",
+    "Soukhaseum",
+    "Aung",
+    "Htun",
+    "Win",
+    "Myint",
+    "Hlaing",
+    "Thein",
+    "Tun",
+    "Zaw",
+    "Naing",
+    "Kyaw"
+   ]
+  }
+ ]
+}

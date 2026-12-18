@@ -1,0 +1,54 @@
+{
+ "nation": "Seychelles",
+ "groups": [
+  {
+   "culture": "creole islands",
+   "weight": 1,
+   "first": [
+    "Jean",
+    "Kevin",
+    "Ashley",
+    "Christopher",
+    "Yannick",
+    "Gilbert",
+    "Jonathan",
+    "Damien",
+    "Ryan",
+    "Kenny",
+    "Anil",
+    "Vikash",
+    "Rishi",
+    "Aboubacar",
+    "Said",
+    "Nelson",
+    "Vladimir",
+    "Djalma",
+    "Hélio",
+    "Odair"
+   ],
+   "last": [
+    "Boolell",
+    "Bhunjun",
+    "Seegobin",
+    "Laval",
+    "Pillay",
+    "Michel",
+    "Hoareau",
+    "Payet",
+    "Morel",
+    "Lablache",
+    "Said",
+    "Mohamed",
+    "Abdallah",
+    "Ahamada",
+    "Andrade",
+    "Barros",
+    "Fortes",
+    "Semedo",
+    "Lima",
+    "Santos",
+    "Costa"
+   ]
+  }
+ ]
+}

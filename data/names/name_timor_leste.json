@@ -1,0 +1,40 @@
+{
+ "nation": "Timor-Leste",
+ "groups": [
+  {
+   "culture": "timorese",
+   "weight": 1,
+   "first": [
+    "João",
+    "Francisco",
+    "José",
+    "Manuel",
+    "António",
+    "Domingos",
+    "Mateus",
+    "Agostinho",
+    "Lucas",
+    "Rui",
+    "Nélio",
+    "Zenilton"
+   ],
+   "last": [
+    "da Silva",
+    "dos Santos",
+    "Soares",
+    "Guterres",
+    "Pereira",
+    "da Costa",
+    "Ximenes",
+    "Belo",
+    "Ramos",
+    "Fernandes",
+    "Martins",
+    "Amaral",
+    "Gusmão",
+    "Alves",
+    "Lopes"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "nation": "Mongolia",
+ "groups": [
+  {
+   "culture": "mongolian",
+   "weight": 1,
+   "first": [
+    "Bat-Erdene",
+    "Ganbold",
+    "Temuujin",
+    "Bilguun",
+    "Enkhbayar",
+    "Tömör",
+    "Sükhbaatar",
+    "Batbayar",
+    "Munkh-Erdene",
+    "Erdenebat",
+    "Ganzorig",
+    "Bold",
+    "Khuyag",
+    "Otgonbayar",
+    "Anar",
+    "Chinbat",
+    "Dorj",
+    "Narantsetseg",
+    "Baatar",
+    "Tsogt"
+   ],
+   "last": [
+    "Batbold",
+    "Ganbaatar",
+    "Dorjsuren",
+    "Enkhtuya",
+    "Erdenebileg",
+    "Tsend",
+    "Bayarsaikhan",
+    "Altangerel",
+    "Purevdorj",
+    "Ochirbat",
+    "Sükhbat",
+    "Battulga",
+    "Damdin",
+    "Lkhagva",
+    "Otgon",
+    "Munkhbat",
+    "Davaasuren",
+    "Gombo",
+    "Nyamdorj",
+    "Tumur"
+   ]
+  }
+ ]
+}

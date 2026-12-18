@@ -1,0 +1,48 @@
+{
+ "nation": "Montenegro",
+ "groups": [
+  {
+   "culture": "montenegrin",
+   "weight": 1,
+   "first": [
+    "Marko",
+    "Nikola",
+    "Luka",
+    "Stefan",
+    "Vuk",
+    "Milos",
+    "Petar",
+    "Danilo",
+    "Vladimir",
+    "Andrija",
+    "Filip",
+    "Lazar",
+    "Nemanja",
+    "Balša",
+    "Dejan"
+   ],
+   "last": [
+    "Vujović",
+    "Popović",
+    "Đukanović",
+    "Radulović",
+    "Bulatović",
+    "Vuković",
+    "Šćepanović",
+    "Jovanović",
+    "Kovačević",
+    "Bojović",
+    "Bošković",
+    "Perović",
+    "Marković",
+    "Raičević",
+    "Vučinić",
+    "Đurović",
+    "Nikolić",
+    "Mijatović",
+    "Petrović",
+    "Radonjić"
+   ]
+  }
+ ]
+}

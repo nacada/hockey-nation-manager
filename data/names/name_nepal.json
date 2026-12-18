@@ -1,0 +1,53 @@
+{
+ "nation": "Nepal",
+ "groups": [
+  {
+   "culture": "nepali",
+   "weight": 1,
+   "first": [
+    "Ram",
+    "Hari",
+    "Krishna",
+    "Bikash",
+    "Suman",
+    "Prakash",
+    "Rajan",
+    "Sagar",
+    "Bishal",
+    "Kiran",
+    "Anil",
+    "Dipesh",
+    "Sandesh",
+    "Nabin",
+    "Roshan",
+    "Pemba",
+    "Tenzing",
+    "Mingma",
+    "Lakpa",
+    "Dawa"
+   ],
+   "last": [
+    "Shrestha",
+    "Gurung",
+    "Tamang",
+    "Rai",
+    "Magar",
+    "Thapa",
+    "Sharma",
+    "Adhikari",
+    "Karki",
+    "Basnet",
+    "Khadka",
+    "Bhandari",
+    "Poudel",
+    "Sherpa",
+    "Lama",
+    "Limbu",
+    "Maharjan",
+    "Joshi",
+    "Pandey",
+    "KC"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "nation": "Haiti",
+ "groups": [
+  {
+   "culture": "haitian",
+   "weight": 1,
+   "first": [
+    "Jean",
+    "Pierre",
+    "Jacques",
+    "Wilson",
+    "Frantz",
+    "Ricardo",
+    "Junior",
+    "Jean-Robert",
+    "Wesner",
+    "Peterson",
+    "Stanley",
+    "Duckens",
+    "Mackenson",
+    "Louis",
+    "Emmanuel",
+    "Kervens",
+    "Jonel",
+    "Herve",
+    "Fritz",
+    "Ronald"
+   ],
+   "last": [
+    "Jean",
+    "Joseph",
+    "Pierre",
+    "Louis",
+    "Charles",
+    "Baptiste",
+    "Jean-Baptiste",
+    "François",
+    "Michel",
+    "Paul",
+    "Étienne",
+    "Desir",
+    "Augustin",
+    "Noel",
+    "Celestin",
+    "Toussaint",
+    "Dorsainvil",
+    "Lamothe",
+    "Belizaire",
+    "Saint-Louis"
+   ]
+  }
+ ]
+}

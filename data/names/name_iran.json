@@ -1,0 +1,63 @@
+{
+ "nation": "Iran",
+ "groups": [
+  {
+   "culture": "persian",
+   "weight": 1,
+   "first": [
+    "Mohammad",
+    "Ali",
+    "Reza",
+    "Hossein",
+    "Mehdi",
+    "Amir",
+    "Hamid",
+    "Saeed",
+    "Mohsen",
+    "Farhad",
+    "Behzad",
+    "Kian",
+    "Arash",
+    "Pouya",
+    "Sina",
+    "Navid",
+    "Babak",
+    "Kaveh",
+    "Dariush",
+    "Payam",
+    "Ahmad",
+    "Farid",
+    "Ramin",
+    "Omid",
+    "Hamed"
+   ],
+   "last": [
+    "Hosseini",
+    "Mohammadi",
+    "Rezaei",
+    "Ahmadi",
+    "Moradi",
+    "Karimi",
+    "Jafari",
+    "Rahimi",
+    "Hashemi",
+    "Mousavi",
+    "Sadeghi",
+    "Ghasemi",
+    "Kazemi",
+    "Ebrahimi",
+    "Akbari",
+    "Nouri",
+    "Mirzaei",
+    "Rostami",
+    "Shirazi",
+    "Tehrani",
+    "Azizi",
+    "Bagheri",
+    "Ansari",
+    "Salehi",
+    "Kamali"
+   ]
+  }
+ ]
+}

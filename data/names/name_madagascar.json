@@ -1,0 +1,43 @@
+{
+ "nation": "Madagascar",
+ "groups": [
+  {
+   "culture": "malagasy",
+   "weight": 1,
+   "first": [
+    "Andry",
+    "Rado",
+    "Hery",
+    "Faniry",
+    "Tiana",
+    "Mamy",
+    "Njaka",
+    "Haja",
+    "Toky",
+    "Mickaël",
+    "Lova",
+    "Nirina",
+    "Rivo",
+    "Fidy",
+    "Solofo"
+   ],
+   "last": [
+    "Rakotondrabe",
+    "Randriamanana",
+    "Rasolofo",
+    "Razafindrakoto",
+    "Andrianarivo",
+    "Rakotomalala",
+    "Ravelomanana",
+    "Randrianasolo",
+    "Rajaonarison",
+    "Ratsimbazafy",
+    "Rabemananjara",
+    "Andriamihaja",
+    "Rakotoarisoa",
+    "Ramanantsoa",
+    "Razanamahandry"
+   ]
+  }
+ ]
+}

@@ -102,8 +102,11 @@ static func _home_of_coach(nation: String, strong: Array, rng: RandomNumberGener
 static func _make(d: Dictionary, rng: RandomNumberGenerator, nation: String, level: float) -> Dictionary:
 	var mean := 40.0 + level * 45.0
 	var styles := STYLES.keys()
-	var coach := {"id": int(d["next_id"]), "first": String(PlayerGenerator.FIRST_NAMES[rng.randi_range(0, PlayerGenerator.FIRST_NAMES.size() - 1)]),
-		"last": String(PlayerGenerator.LAST_NAMES[rng.randi_range(0, PlayerGenerator.LAST_NAMES.size() - 1)]),
+	var named := NameBank.pick(nation, rng)
+	if named.size() != 2:
+		named = [String(PlayerGenerator.FIRST_NAMES[rng.randi_range(0, PlayerGenerator.FIRST_NAMES.size() - 1)]),
+			String(PlayerGenerator.LAST_NAMES[rng.randi_range(0, PlayerGenerator.LAST_NAMES.size() - 1)])]
+	var coach := {"id": int(d["next_id"]), "first": String(named[0]), "last": String(named[1]),
 		"nation": nation, "age": rng.randi_range(38, 66), "style": String(styles[rng.randi_range(0, styles.size() - 1)]),
 		"tactics": clampi(int(round(rng.randfn(mean, 10.0))), 25, 95),
 		"motivation": clampi(int(round(rng.randfn(mean, 12.0))), 25, 95),

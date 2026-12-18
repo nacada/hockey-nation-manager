@@ -1,0 +1,43 @@
+{
+ "nation": "Bhutan",
+ "groups": [
+  {
+   "culture": "bhutanese",
+   "weight": 1,
+   "first": [
+    "Tshering",
+    "Karma",
+    "Sonam",
+    "Dorji",
+    "Ugyen",
+    "Pema",
+    "Kinley",
+    "Jigme",
+    "Namgay",
+    "Tenzin",
+    "Sangay",
+    "Phuntsho",
+    "Dawa",
+    "Yeshi",
+    "Wangchuk"
+   ],
+   "last": [
+    "Dorji",
+    "Wangchuk",
+    "Tshering",
+    "Norbu",
+    "Penjor",
+    "Namgyel",
+    "Rinzin",
+    "Gyeltshen",
+    "Choden",
+    "Lhendup",
+    "Tobgay",
+    "Dendup",
+    "Tashi",
+    "Zangpo",
+    "Jamtsho"
+   ]
+  }
+ ]
+}

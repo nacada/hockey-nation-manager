@@ -1,0 +1,53 @@
+{
+ "nation": "Armenia",
+ "groups": [
+  {
+   "culture": "armenian",
+   "weight": 1,
+   "first": [
+    "Aram",
+    "Armen",
+    "Davit",
+    "Gor",
+    "Hayk",
+    "Narek",
+    "Tigran",
+    "Vahe",
+    "Arman",
+    "Levon",
+    "Karen",
+    "Ruben",
+    "Sargis",
+    "Artur",
+    "Edgar",
+    "Hovhannes",
+    "Gevorg",
+    "Samvel",
+    "Ashot",
+    "Vardan"
+   ],
+   "last": [
+    "Grigoryan",
+    "Harutyunyan",
+    "Sargsyan",
+    "Hovhannisyan",
+    "Khachatryan",
+    "Hakobyan",
+    "Vardanyan",
+    "Petrosyan",
+    "Karapetyan",
+    "Gevorgyan",
+    "Mkrtchyan",
+    "Poghosyan",
+    "Ghazaryan",
+    "Avetisyan",
+    "Davtyan",
+    "Manukyan",
+    "Martirosyan",
+    "Yeghiazaryan",
+    "Babayan",
+    "Simonyan"
+   ]
+  }
+ ]
+}

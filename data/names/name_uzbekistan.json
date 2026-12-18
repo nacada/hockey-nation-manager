@@ -1,0 +1,62 @@
+{
+ "nation": "Uzbekistan",
+ "groups": [
+  {
+   "culture": "central asian",
+   "weight": 1,
+   "first": [
+    "Rustam",
+    "Bakhtiyor",
+    "Jasur",
+    "Sardor",
+    "Aziz",
+    "Shohruh",
+    "Bekzod",
+    "Nodir",
+    "Jahongir",
+    "Timur",
+    "Dilshod",
+    "Otabek",
+    "Akmal",
+    "Ulugbek",
+    "Sanjar",
+    "Bakyt",
+    "Nurbek",
+    "Azamat",
+    "Talant",
+    "Emil",
+    "Merdan",
+    "Serdar",
+    "Dovlet",
+    "Bahtiyar",
+    "Murad"
+   ],
+   "last": [
+    "Karimov",
+    "Rakhimov",
+    "Yusupov",
+    "Ismoilov",
+    "Tursunov",
+    "Nazarov",
+    "Sultanov",
+    "Abdullayev",
+    "Rashidov",
+    "Mirzayev",
+    "Usmanov",
+    "Kadyrov",
+    "Toktogulov",
+    "Asanov",
+    "Mamatov",
+    "Abdyldaev",
+    "Satybaldiev",
+    "Berdiev",
+    "Annayev",
+    "Orazov",
+    "Ataev",
+    "Hojayev",
+    "Gurbanov",
+    "Saparov"
+   ]
+  }
+ ]
+}

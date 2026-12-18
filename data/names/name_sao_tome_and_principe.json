@@ -1,0 +1,52 @@
+{
+ "nation": "Sao Tome and Principe",
+ "groups": [
+  {
+   "culture": "lusophone africa",
+   "weight": 1,
+   "first": [
+    "João",
+    "Manuel",
+    "António",
+    "José",
+    "Paulo",
+    "Carlos",
+    "Domingos",
+    "Francisco",
+    "Mateus",
+    "Helder",
+    "Nuno",
+    "Edson",
+    "Gelson",
+    "Bruno",
+    "Elias",
+    "Armando",
+    "Celso",
+    "Dário",
+    "Ricardo",
+    "Hélio"
+   ],
+   "last": [
+    "dos Santos",
+    "da Silva",
+    "Fernandes",
+    "Gomes",
+    "Pereira",
+    "Lopes",
+    "Mendes",
+    "Monteiro",
+    "Cabral",
+    "Neto",
+    "Mabunda",
+    "Nhantumbo",
+    "Cossa",
+    "Macuácua",
+    "Sitoe",
+    "Andrade",
+    "Semedo",
+    "Fortes",
+    "Barbosa"
+   ]
+  }
+ ]
+}

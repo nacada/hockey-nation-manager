@@ -40,8 +40,7 @@ func generate_player(nation: String, age: int = 15):
 	_next_id += 1
 
 	var nation_profile: Dictionary = NATION_PROFILES.get(nation, {"skill_bias": 0.0, "size_bias": 0.0, "goalie_bias": 0.0})
-	player.first_name = FIRST_NAMES[_rng.randi_range(0, FIRST_NAMES.size() - 1)]
-	player.last_name = LAST_NAMES[_rng.randi_range(0, LAST_NAMES.size() - 1)]
+	_name_player(player, nation)
 	player.nation = nation
 	player.age = age
 	player.birth_year = Time.get_datetime_dict_from_system()["year"] - age
@@ -54,13 +53,22 @@ func generate_player_for_position(nation: String, position: String, age: int = 1
 	_next_id += 1
 
 	var nation_profile: Dictionary = NATION_PROFILES.get(nation, {"skill_bias": 0.0, "size_bias": 0.0, "goalie_bias": 0.0})
-	player.first_name = FIRST_NAMES[_rng.randi_range(0, FIRST_NAMES.size() - 1)]
-	player.last_name = LAST_NAMES[_rng.randi_range(0, LAST_NAMES.size() - 1)]
+	_name_player(player, nation)
 	player.nation = nation
 	player.age = age
 	player.birth_year = Time.get_datetime_dict_from_system()["year"] - age
 	player.position = position
 	return _finalize_player(player, nation_profile)
+
+## A name from the nation's own names file (data/names), or the generic lists.
+func _name_player(player, nation: String) -> void:
+	var picked := NameBank.pick(nation, _rng)
+	if picked.size() == 2:
+		player.first_name = String(picked[0])
+		player.last_name = String(picked[1])
+		return
+	player.first_name = FIRST_NAMES[_rng.randi_range(0, FIRST_NAMES.size() - 1)]
+	player.last_name = LAST_NAMES[_rng.randi_range(0, LAST_NAMES.size() - 1)]
 
 func generate_player_for_position_quality(nation: String, position: String, age: int = 15, quality: int = 50):
 	var player = generate_player_for_position(nation, position, age)

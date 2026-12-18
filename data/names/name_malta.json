@@ -1,0 +1,61 @@
+{
+ "nation": "Malta",
+ "groups": [
+  {
+   "culture": "maltese",
+   "weight": 1,
+   "first": [
+    "Luke",
+    "Matthew",
+    "Jake",
+    "Andre",
+    "Kurt",
+    "Clayton",
+    "Ryan",
+    "Zach",
+    "Jean",
+    "Karl",
+    "Neil",
+    "Mark",
+    "Ian",
+    "Gabriel",
+    "Liam",
+    "Nathan",
+    "Jesmond",
+    "Joseph",
+    "Kyle",
+    "Steve"
+   ],
+   "last": [
+    "Borg",
+    "Camilleri",
+    "Vella",
+    "Farrugia",
+    "Zammit",
+    "Galea",
+    "Micallef",
+    "Grech",
+    "Attard",
+    "Spiteri",
+    "Azzopardi",
+    "Mifsud",
+    "Agius",
+    "Pace",
+    "Fenech",
+    "Sammut",
+    "Cassar",
+    "Muscat",
+    "Abela",
+    "Bonello",
+    "Calleja",
+    "Gauci",
+    "Schembri",
+    "Caruana",
+    "Debono",
+    "Formosa",
+    "Xuereb",
+    "Mallia"
+   ]
+  }
+ ]
+}

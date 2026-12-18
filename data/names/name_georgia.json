@@ -1,0 +1,53 @@
+{
+ "nation": "Georgia",
+ "groups": [
+  {
+   "culture": "georgian",
+   "weight": 1,
+   "first": [
+    "Giorgi",
+    "Davit",
+    "Luka",
+    "Nikoloz",
+    "Levan",
+    "Irakli",
+    "Zurab",
+    "Lasha",
+    "Otar",
+    "Revaz",
+    "Tornike",
+    "Saba",
+    "Nika",
+    "Sandro",
+    "Beka",
+    "Mikheil",
+    "Vakhtang",
+    "Shota",
+    "Tengiz",
+    "Gela"
+   ],
+   "last": [
+    "Beridze",
+    "Kapanadze",
+    "Gelashvili",
+    "Maisuradze",
+    "Giorgadze",
+    "Lomidze",
+    "Tsiklauri",
+    "Bolkvadze",
+    "Kvaratskhelia",
+    "Nozadze",
+    "Khutsishvili",
+    "Shengelia",
+    "Mamaladze",
+    "Chikovani",
+    "Dolidze",
+    "Abuladze",
+    "Javakhishvili",
+    "Gogichaishvili",
+    "Mchedlidze",
+    "Tsereteli"
+   ]
+  }
+ ]
+}

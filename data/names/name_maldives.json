@@ -1,0 +1,43 @@
+{
+ "nation": "Maldives",
+ "groups": [
+  {
+   "culture": "maldivian",
+   "weight": 1,
+   "first": [
+    "Ahmed",
+    "Mohamed",
+    "Ibrahim",
+    "Ali",
+    "Hassan",
+    "Hussain",
+    "Ismail",
+    "Abdulla",
+    "Moosa",
+    "Yoosuf",
+    "Shifan",
+    "Ashfaq",
+    "Naiz",
+    "Aisam",
+    "Hamza"
+   ],
+   "last": [
+    "Ahmed",
+    "Mohamed",
+    "Ibrahim",
+    "Ali",
+    "Hassan",
+    "Rasheed",
+    "Saeed",
+    "Naseem",
+    "Shareef",
+    "Zahir",
+    "Waheed",
+    "Didi",
+    "Manik",
+    "Fulhu",
+    "Maniku"
+   ]
+  }
+ ]
+}

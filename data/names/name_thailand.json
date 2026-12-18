@@ -1,0 +1,63 @@
+{
+ "nation": "Thailand",
+ "groups": [
+  {
+   "culture": "thai",
+   "weight": 1,
+   "first": [
+    "Somchai",
+    "Somsak",
+    "Prasert",
+    "Anan",
+    "Kittisak",
+    "Nattapong",
+    "Phongsak",
+    "Sakda",
+    "Thanakorn",
+    "Wichai",
+    "Chaiwat",
+    "Krit",
+    "Pakorn",
+    "Teerapat",
+    "Arthit",
+    "Narong",
+    "Sutthipong",
+    "Thawatchai",
+    "Jirayu",
+    "Pichit",
+    "Tanawat",
+    "Weerapong",
+    "Supachai",
+    "Phanuwat",
+    "Kanin"
+   ],
+   "last": [
+    "Saetang",
+    "Srisuk",
+    "Wongsakul",
+    "Chaiyaphum",
+    "Thongchai",
+    "Sukprasert",
+    "Rattanakorn",
+    "Kaewkhao",
+    "Phromsuwan",
+    "Boonmee",
+    "Jaidee",
+    "Sirichai",
+    "Charoenkul",
+    "Somboon",
+    "Suwannarat",
+    "Phanomwan",
+    "Pongpanich",
+    "Thanasak",
+    "Kittikhun",
+    "Wattanakul",
+    "Chaisiri",
+    "Inthasorn",
+    "Kanchanaphan",
+    "Sangthong",
+    "Yodsuwan"
+   ]
+  }
+ ]
+}

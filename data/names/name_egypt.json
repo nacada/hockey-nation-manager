@@ -1,0 +1,51 @@
+{
+ "nation": "Egypt",
+ "groups": [
+  {
+   "culture": "egyptian",
+   "weight": 1,
+   "first": [
+    "Mohamed",
+    "Ahmed",
+    "Mahmoud",
+    "Mostafa",
+    "Omar",
+    "Youssef",
+    "Karim",
+    "Amr",
+    "Hossam",
+    "Tarek",
+    "Hany",
+    "Sherif",
+    "Khaled",
+    "Ibrahim",
+    "Ali",
+    "Hassan",
+    "Ayman",
+    "Waleed",
+    "Ramy",
+    "Islam"
+   ],
+   "last": [
+    "Hassan",
+    "Ibrahim",
+    "Mahmoud",
+    "Abdelaziz",
+    "Elsayed",
+    "Mostafa",
+    "Fathy",
+    "Shehata",
+    "Abdelghany",
+    "Soliman",
+    "Gaber",
+    "Mansour",
+    "Farag",
+    "Ashraf",
+    "Adel",
+    "Gamal",
+    "Kamal",
+    "Fawzy"
+   ]
+  }
+ ]
+}

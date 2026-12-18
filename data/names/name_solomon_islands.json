@@ -1,0 +1,56 @@
+{
+ "nation": "Solomon Islands",
+ "groups": [
+  {
+   "culture": "melanesian",
+   "weight": 1,
+   "first": [
+    "Josefa",
+    "Jone",
+    "Isikeli",
+    "Ratu",
+    "Semi",
+    "Waisale",
+    "Apisai",
+    "Seru",
+    "Nemani",
+    "Peniasi",
+    "John",
+    "Peter",
+    "Michael",
+    "James",
+    "Philip",
+    "Moses",
+    "Barnabas",
+    "Ishmael",
+    "Charles",
+    "Kalsakau",
+    "Ralph",
+    "Joe",
+    "Steven",
+    "Aisea",
+    "Inoke"
+   ],
+   "last": [
+    "Naivalu",
+    "Radradra",
+    "Nadolo",
+    "Koroibete",
+    "Tuqiri",
+    "Tikoisuva",
+    "Nawalu",
+    "Ravouvou",
+    "Waqa",
+    "Namah",
+    "Kua",
+    "Pato",
+    "Lilo",
+    "Manele",
+    "Natapei",
+    "Tabimasmas",
+    "Salwai",
+    "Bule"
+   ]
+  }
+ ]
+}

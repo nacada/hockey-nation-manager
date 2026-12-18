@@ -1,0 +1,43 @@
+{
+ "nation": "Tajikistan",
+ "groups": [
+  {
+   "culture": "tajik",
+   "weight": 1,
+   "first": [
+    "Firuz",
+    "Rustam",
+    "Daler",
+    "Bahrom",
+    "Parviz",
+    "Sharif",
+    "Jamshed",
+    "Farrukh",
+    "Siyovush",
+    "Manuchehr",
+    "Behruz",
+    "Dilovar",
+    "Shohrukh",
+    "Komron",
+    "Umed"
+   ],
+   "last": [
+    "Rahmonov",
+    "Saidov",
+    "Nazarov",
+    "Karimov",
+    "Sharipov",
+    "Davlatov",
+    "Safarov",
+    "Rasulov",
+    "Kholov",
+    "Mirzoev",
+    "Ibrohimov",
+    "Sultonov",
+    "Haydarov",
+    "Qurbonov",
+    "Abdulloev"
+   ]
+  }
+ ]
+}
