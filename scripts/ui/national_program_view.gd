@@ -1,7 +1,7 @@
 class_name NationalProgramView
 extends PanelContainer
-## Run a nation's youth program: yearly ideal, camp calendar and budget, camp
-## invite lists and past camp results.
+## Run a nation's youth program: yearly ideal, camp calendar and budget, the U18 and
+## U20 rosters (and their redshirts) that camps invite, and past camp results.
 ##     var view := NationalProgramView.new()
 ##     add_child(view)
 ##     view.open(country_database, player_pool, "Canada")
@@ -33,10 +33,10 @@ var _summary: Label
 var _tabs: TabContainer
 var _ideal_box: VBoxContainer
 var _calendar_box: VBoxContainer
-var _invite_camp_pick: OptionButton
 var _invite_count: Label
 var _invite_list: VBoxContainer
-var _sort_invited: Dictionary = {}
+var _roster_team := "u18"
+var _team_buttons: Dictionary = {}
 var _plans_list: VBoxContainer
 var _results_box: VBoxContainer
 ## Ideal whose details are open on the Ideal tab ("" = the current one).
@@ -112,19 +112,21 @@ func _build() -> void:
 	_calendar_box = _scroll_page("Camp Calendar")
 
 	var invites := VBoxContainer.new()
-	invites.name = "Invites"
+	invites.name = "Rosters"
 	var invite_bar := HFlowContainer.new()
 	invite_bar.add_theme_constant_override("h_separation", 8)
 	invite_bar.add_theme_constant_override("v_separation", 6)
-	invite_bar.add_child(_text("Camp:", 14, INK_DIM))
-	_invite_camp_pick = OptionButton.new()
-	_invite_camp_pick.item_selected.connect(func(_i: int) -> void: _render_invites())
-	invite_bar.add_child(_invite_camp_pick)
+	for team in ["u18", "u20"]:
+		var tb := _button(String(NationalProgram.TEAMS[team]["label"]), _on_team_picked.bind(String(team)))
+		tb.toggle_mode = true
+		tb.custom_minimum_size = Vector2(110, 56)
+		_team_buttons[team] = tb
+		invite_bar.add_child(tb)
+	invite_bar.add_child(_button("Fill empty spots", _on_auto_invites))
 	_invite_count = _text("", 14, ACCENT)
-	invite_bar.add_child(_invite_count)
-	invite_bar.add_child(_button("Auto-pick best", _on_auto_invites))
-	invite_bar.add_child(_button("Clear", _on_clear_invites))
+	_invite_count.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	invites.add_child(invite_bar)
+	invites.add_child(_invite_count)
 	var invite_scroll := ScrollContainer.new()
 	invite_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	invite_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -181,7 +183,7 @@ func _is_human() -> bool:
 func _youth(max_age: int) -> Array:
 	var out: Array = []
 	for p in _pool:
-		if String(p.nation) == _nation and int(p.age) <= max_age:
+		if p.sporting_nation() == _nation and int(p.age) <= max_age:
 			out.append(p)
 	out.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
 	return out
@@ -220,7 +222,7 @@ func _refresh() -> void:
 		1:
 			_render_calendar()
 		2:
-			_render_invite_camps()
+			_render_invites()
 		3:
 			_render_history()
 	# Drags anywhere reach the page's scroll area.
@@ -303,7 +305,7 @@ func _render_calendar() -> void:
 	var country := _country()
 	var plan: Array = program.get("camp_plan", [])
 	var budget := NationalProgram.camp_budget(country)
-	_calendar_box.add_child(_text("Up to four U18 camps a year. They're held when you continue into their month.", 14, INK_DIM, true))
+	_calendar_box.add_child(_text("Up to four junior camps a year, each for your U18 or U20 roster plus its redshirts (set them on the Rosters tab). They're held when you continue into their month. Towns run their own camps every month, and the seniors only meet the month before the Worlds or Olympics.", 14, INK_DIM, true))
 	for month in NationalProgram.CAMP_MONTHS:
 		var camp := _camp_for_month(plan, int(month))
 		var row := PanelContainer.new()
@@ -358,12 +360,23 @@ func _render_calendar() -> void:
 		qbox.add_child(qcap)
 		qrow.add_child(qbox)
 		qrow.add_child(plus)
+		var team_row := HBoxContainer.new()
+		team_row.add_theme_constant_override("separation", 8)
+		for team in ["u18", "u20"]:
+			var tb := _button("%s roster + redshirts" % String(NationalProgram.TEAMS[team]["label"]), _set_camp_team.bind(camp, String(team)))
+			tb.toggle_mode = true
+			tb.set_pressed_no_signal(NationalProgram.team_of(camp) == String(team))
+			tb.disabled = not _is_human() or status != "planned"
+			tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tb.custom_minimum_size = Vector2(0, 60)
+			team_row.add_child(tb)
+		stack.add_child(team_row)
 		var facts := HBoxContainer.new()
 		facts.add_theme_constant_override("separation", 8)
 		stack.add_child(facts)
 		for fact in [["Cost", "$%.2fM" % NationalProgram.camp_cost(q)],
 				["Players feel", "%d%%" % int(NationalProgram.effective_quality(q, country) * 100.0)],
-				["Spots", str(NationalProgram.camp_spots(String(camp["type"])))],
+				["Group", String(NationalProgram.TEAMS[NationalProgram.team_of(camp)]["label"])],
 				["Status", status.capitalize()]]:
 			var f := VBoxContainer.new()
 			f.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -376,6 +389,11 @@ func _render_calendar() -> void:
 	var total := _text("Calendar cost $%.2fM of $%.2fM budget%s" % [planned, budget, "  (over budget: later camps will run at lower quality)" if planned > budget + 0.001 else ""],
 		16, BAD if planned > budget + 0.001 else GOOD, true)
 	_calendar_box.add_child(total)
+
+
+func _set_camp_team(camp: Dictionary, team: String) -> void:
+	camp["team"] = team
+	_refresh()
 
 
 func _step_quality(camp: Dictionary, step: float) -> void:
@@ -398,7 +416,8 @@ func _set_camp_type(month: int, index: int) -> void:
 		if not camp.is_empty():
 			plan.erase(camp)
 	elif camp.is_empty():
-		plan.append({"month": month, "type": String(CAMP_TYPES[index - 1]), "quality": 0.5, "invites": [], "status": "planned"})
+		plan.append({"month": month, "type": String(CAMP_TYPES[index - 1]), "quality": 0.5, "invites": [], "status": "planned",
+			"team": String(NationalProgram.CAMP_TEAM_BY_MONTH.get(month, "u18"))})
 	else:
 		camp["type"] = String(CAMP_TYPES[index - 1])
 		camp["invites"] = []
@@ -422,114 +441,87 @@ func _month_order(month: int) -> int:
 	return (month - NationalProgram.PROGRAM_YEAR_MONTH + 12) % 12
 
 
-func _render_invite_camps() -> void:
-	var camps := _planned_camps()
-	var previous := _invite_camp_pick.selected
-	_invite_camp_pick.clear()
-	for camp in camps:
-		_invite_camp_pick.add_item("%s: %s camp" % [String(NationalProgram.MONTH_NAMES[int(camp["month"])]), String(camp["type"])])
-	if not camps.is_empty():
-		_invite_camp_pick.select(clampi(previous, 0, camps.size() - 1))
+func _on_team_picked(team: String) -> void:
+	_roster_team = team
 	_render_invites()
 
 
-func _selected_camp() -> Dictionary:
-	var camps := _planned_camps()
-	if camps.is_empty() or _invite_camp_pick.selected < 0:
-		return {}
-	return camps[clampi(_invite_camp_pick.selected, 0, camps.size() - 1)]
-
-
+## The junior rosters camps invite: 25 on the roster, 50 redshirts, everyone else below.
 func _render_invites() -> void:
 	_clear(_invite_list)
-	var camp := _selected_camp()
-	if camp.is_empty():
-		_invite_count.text = ""
-		_invite_list.add_child(_text("No upcoming camps. Plan some on the Camp Calendar tab.", 15, INK_DIM))
-		return
-	var camp_type := String(camp["type"])
-	var spots := NationalProgram.camp_spots(camp_type)
-	var invites: Array = camp.get("invites", [])
-	var invited := {}
-	for pid in invites:
-		invited[int(pid)] = true
-	_invite_count.text = "%d / %d spots%s" % [invited.size(), spots, "" if not invited.is_empty() else "  (empty lists are auto-filled with the best players)"]
-	var eligible: Array = []
-	for p in _youth(17):
-		if NationalProgram.is_camp_eligible(p, camp_type):
-			eligible.append(p)
-	if eligible.is_empty():
-		_invite_list.add_child(_text("No eligible players (U18%s)." % (", goalies" if camp_type == "Goaltending" else ", skaters"), 15, INK_DIM))
-		return
-	# Invited first, then best first. Two condensed cards per row.
-	_sort_invited = invited
-	eligible.sort_custom(_invited_first)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
-	_invite_list.add_child(grid)
-	for p in eligible:
-		var mini_card := PlayerMiniCard.new()
-		mini_card.setup(p, "Invite", invited.has(int(p.id)), _is_human())
-		mini_card.card_requested.connect(_show_card)
-		mini_card.toggled.connect(_on_mini_toggled.bind(mini_card))
-		grid.add_child(mini_card)
+	for team in _team_buttons.keys():
+		(_team_buttons[team] as Button).set_pressed_no_signal(String(team) == _roster_team)
+	var program := _program()
+	var team := _roster_team
+	var max_age := int(NationalProgram.TEAMS[team]["max_age"])
+	var youth := _youth(max_age)
+	_planner.refresh_rosters(program, _youth(NationalProgram.YOUTH_PLAN_MAX_AGE), _nation)
+	var roster: Array = NationalProgram.roster_ids(program, team)
+	var reds: Array = NationalProgram.redshirt_ids(program, team)
+	_invite_count.text = "%s roster %d / %d   ·   redshirts %d / %d. Camps for this group invite all of them. Tap a player's button to move him: on the roster, a redshirt, or out." % [
+		String(NationalProgram.TEAMS[team]["label"]), roster.size(), NationalProgram.ROSTER_SIZE, reds.size(),
+		NationalProgram.ROSTER_SIZE * NationalProgram.REDSHIRT_FACTOR]
+	var by_id := {}
+	for p in youth:
+		by_id[int(p.id)] = p
+	var sections := [["Roster", roster, "Roster", true], ["Redshirts", reds, "Redshirt", true]]
+	var others: Array = []
+	for p in youth:
+		if not roster.has(int(p.id)) and not reds.has(int(p.id)):
+			others.append(int(p.id))
+	sections.append(["Not invited", others, "Add", false])
+	for sec in sections:
+		var ids: Array = sec[1]
+		_invite_list.add_child(_text("%s (%d)" % [String(sec[0]), ids.size()], 18, ACCENT))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 8)
+		grid.add_theme_constant_override("v_separation", 8)
+		_invite_list.add_child(grid)
+		var shown := 0
+		for pid in ids:
+			var p = by_id.get(int(pid))
+			if p == null:
+				continue
+			shown += 1
+			if shown > 80:
+				break
+			var mini_card := PlayerMiniCard.new()
+			mini_card.setup(p, String(sec[2]), bool(sec[3]), _is_human())
+			mini_card.card_requested.connect(_show_card)
+			mini_card.toggled.connect(_on_roster_toggled.bind(String(sec[0])))
+			grid.add_child(mini_card)
 
 
-func _invited_first(a, b) -> bool:
-	var ia := _sort_invited.has(int(a.id))
-	var ib := _sort_invited.has(int(b.id))
-	if ia != ib:
-		return ia
-	return float(a.current_ability) > float(b.current_ability)
-
-
-func _on_mini_toggled(p, on: bool, mini_card: PlayerMiniCard) -> void:
-	if not _toggle_invite(int(p.id), on):
-		mini_card.set_on(not on)
-
-
-## Returns false when the change was refused (camp full).
-func _toggle_invite(pid: int, on: bool) -> bool:
-	var camp := _selected_camp()
-	if camp.is_empty():
-		return false
-	var invites: Array = camp.get("invites", [])
-	var spots := NationalProgram.camp_spots(String(camp["type"]))
-	if on and not invites.has(pid) and not invites.has(float(pid)):
-		if invites.size() >= spots:
-			_invite_count.text = "Camp is full: %d / %d spots" % [invites.size(), spots]
-			return false
-		invites.append(pid)
-	elif not on:
-		invites.erase(pid)
-		invites.erase(float(pid))
-	camp["invites"] = invites
-	_update_invite_count(camp)
-	return true
-
-
-func _update_invite_count(camp: Dictionary) -> void:
-	var n := (camp.get("invites", []) as Array).size()
-	_invite_count.text = "%d / %d spots%s" % [n, NationalProgram.camp_spots(String(camp["type"])),
-		"" if n > 0 else "  (empty lists are auto-filled with the best players)"]
+## Roster off -> redshirt (or out if full); redshirt off -> out; add -> roster (or redshirt).
+func _on_roster_toggled(p, on: bool, section: String) -> void:
+	var program := _program()
+	var pid := int(p.id)
+	var spot := "out"
+	match section:
+		"Roster":
+			spot = "redshirt"
+		"Redshirts":
+			spot = "out"
+		_:
+			spot = "roster"
+	var why := NationalProgram.set_roster_spot(program, _roster_team, pid, spot)
+	if why != "" and spot == "redshirt":
+		why = NationalProgram.set_roster_spot(program, _roster_team, pid, "out")
+	elif why != "" and spot == "roster":
+		why = NationalProgram.set_roster_spot(program, _roster_team, pid, "redshirt")
+	_render_invites()
+	if why != "":
+		_invite_count.text = why
 
 
 func _on_auto_invites() -> void:
-	var camp := _selected_camp()
-	if camp.is_empty() or not _is_human():
+	if not _is_human():
 		return
-	camp["invites"] = _planner.auto_invites(String(camp["type"]), _youth(17))
-	_render_invites()
-
-
-func _on_clear_invites() -> void:
-	var camp := _selected_camp()
-	if camp.is_empty() or not _is_human():
-		return
-	camp["invites"] = []
+	var program := _program()
+	program["benched"] = []
+	_planner.refresh_rosters(program, _youth(NationalProgram.YOUTH_PLAN_MAX_AGE), _nation)
 	_render_invites()
 
 
@@ -597,8 +589,8 @@ func _render_history() -> void:
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 6)
 		panel.add_child(col)
-		col.add_child(_text("%s %d  ·  %s camp" % [String(NationalProgram.MONTH_NAMES[int(h.get("month", 1))]), int(h.get("year", 0)),
-			String(h.get("type", ""))], 22 if latest else 19, ACCENT if latest else INK))
+		col.add_child(_text("%s %d  ·  %s %s camp" % [String(NationalProgram.MONTH_NAMES[int(h.get("month", 1))]), int(h.get("year", 0)),
+			String(h.get("team", "U18")), String(h.get("type", ""))], 22 if latest else 19, ACCENT if latest else INK))
 		col.add_child(_text("%d%% quality  ·  %d players  ·  average %+.2f ability%s" % [int(float(h.get("quality", 0.0)) * 100.0),
 			int(h.get("players", 0)), float(h.get("avg_gain", 0.0)), "  ·  invites auto-filled" if bool(h.get("auto_invites", false)) else ""], 14, INK_DIM, true))
 		var earners: Array = h.get("earners", [])

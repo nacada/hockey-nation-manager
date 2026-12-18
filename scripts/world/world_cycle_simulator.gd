@@ -77,6 +77,10 @@ func advance_world_month(world_state: Dictionary, player_pool: Array, country_da
 		"month_name": MONTH_NAMES[clampi(month, 1, 12)],
 		# National programs first (camps), then friendlies and league development.
 		"program_report": _program.process_month(country_database, player_pool, year, month),
+		# Towns with a rink and a pro from there coach their own kids every month.
+		"town_camps": _run_town_camps(world_state, player_pool, country_database),
+		# The month before the Worlds or Olympics: every nation's senior camp.
+		"senior_camp_news": _run_senior_camps(world_state, player_pool, year, month),
 		# Rinks, minor hockey, junior teams, beer leagues: construction, fund, registrations.
 		"infrastructure_news": _process_infrastructure_month(world_state, country_database, year, month),
 		"friendlies": _simulate_monthly_friendlies(world_state, player_pool),
@@ -338,6 +342,229 @@ func tournament_runner() -> TournamentRunner:
 	return _tournaments
 
 
+# ======================================================================= town camps
+
+## Town camps: every town with a rink, where a pro grew up, runs a monthly session for
+## its kids (19 and under), as good as that pro: a 95 star gives near-perfect coaching,
+## a 55 journeyman not much. It's the pro's speciality that gets taught (his best stat);
+## the town's best goalie pro teaches its young goalies. No manager input.
+const TOWN_CAMP_MAX_AGE := 19
+const TOWN_PRO_MIN_AGE := 20
+const TOWN_SESSION_SHARE := 0.35
+const STAT_CAMP := {"speed": "Skating", "hand_eye": "Shooting", "creativity": "Skills", "strength": "Strength",
+	"awareness": "Defense", "compete": "Strength"}
+var _town_camp_sim := CampSimulator.new()
+
+
+static func town_camp_quality(pro) -> float:
+	return clampf((float(pro.current_ability) - 45.0) / 50.0, 0.0, 1.0)
+
+
+static func town_camp_type(pro) -> String:
+	if String(pro.position) == "G":
+		return "Goaltending"
+	var best := "speed"
+	var best_value := -1.0
+	for stat in STAT_CAMP.keys():
+		var v: float = pro.get_attribute(String(stat))
+		if v > best_value:
+			best_value = v
+			best = String(stat)
+	return String(STAT_CAMP[best])
+
+
+func _run_town_camps(world_state: Dictionary, player_pool: Array, country_database) -> Dictionary:
+	var managed := String(world_state.get("managed_nation", ""))
+	var kids := {}
+	var pros := {}
+	for p in player_pool:
+		var town: String = p.get_hometown()
+		if town == "":
+			continue
+		var key := "%s|%s" % [String(p.nation), town]
+		if int(p.age) <= TOWN_CAMP_MAX_AGE:
+			if not kids.has(key):
+				kids[key] = {"skaters": [], "goalies": []}
+			(kids[key]["goalies" if String(p.position) == "G" else "skaters"] as Array).append(p)
+		elif int(p.age) >= TOWN_PRO_MIN_AGE and String(p.current_team_name) != "":
+			if not pros.has(key):
+				pros[key] = {}
+			var slot := "goalie" if String(p.position) == "G" else "skater"
+			var best = pros[key].get(slot)
+			if best == null or float(p.current_ability) > float(best.current_ability):
+				pros[key][slot] = p
+	var rinks_cache := {}
+	# Named venues per town, counted once.
+	var venue_count := {}
+	for v in world_state.get("venues", {}).get("venues", {}).values():
+		var vk := "%s|%s" % [String(v["nation"]), String(v["city"])]
+		venue_count[vk] = int(venue_count.get(vk, 0)) + 1
+	var summary := {"towns": 0, "players": 0, "improved": 0, "badges": 0, "list": []}
+	for key in kids.keys():
+		if not pros.has(key):
+			continue
+		var parts := String(key).split("|")
+		var nation := parts[0]
+		var town := parts[1]
+		if not rinks_cache.has(nation):
+			rinks_cache[nation] = _town_rinks(country_database, nation)
+		if float(rinks_cache[nation].get(town, 0.0)) + float(venue_count.get(key, 0)) < 0.5:
+			continue
+		var group: Dictionary = kids[key]
+		var town_pros: Dictionary = pros[key]
+		var skater_pro = town_pros.get("skater")
+		var goalie_pro = town_pros.get("goalie")
+		var ran := false
+		if skater_pro != null and not (group["skaters"] as Array).is_empty():
+			var q := town_camp_quality(skater_pro)
+			if q > 0.0:
+				var res := _town_camp_sim.run_session(group["skaters"], town_camp_type(skater_pro), q * TOWN_SESSION_SHARE)
+				ran = true
+				if nation == managed:
+					_add_town_summary(summary, town, skater_pro, town_camp_type(skater_pro), q, res)
+		var coach = goalie_pro if goalie_pro != null else skater_pro
+		if coach != null and not (group["goalies"] as Array).is_empty():
+			var gq := town_camp_quality(coach) * (1.0 if goalie_pro != null else 0.5)
+			if gq > 0.0:
+				var gres := _town_camp_sim.run_session(group["goalies"], "Goaltending", gq * TOWN_SESSION_SHARE)
+				ran = true
+				if nation == managed:
+					_add_town_summary(summary, town, coach, "Goaltending", gq, gres)
+		if ran and nation == managed:
+			summary["towns"] = int(summary["towns"]) + 1
+	(summary["list"] as Array).sort_custom(func(a, b) -> bool: return float(a["quality"]) > float(b["quality"]))
+	world_state["town_camps"] = summary
+	return summary
+
+
+func _add_town_summary(summary: Dictionary, town: String, pro, camp_type: String, q: float, res: Dictionary) -> void:
+	summary["players"] = int(summary["players"]) + int(res["players"])
+	summary["improved"] = int(summary["improved"]) + int(res["improved"])
+	summary["badges"] = int(summary["badges"]) + int(res["badges"])
+	(summary["list"] as Array).append({"town": town, "pro": pro.get_full_name(), "ability": int(round(float(pro.current_ability))),
+		"type": camp_type, "quality": q, "players": int(res["players"]), "improved": int(res["improved"])})
+
+
+## Rinks per town: the town's share of the nation's rinks (by population).
+func _town_rinks(country_database, nation: String) -> Dictionary:
+	var out := {}
+	var state := infrastructure(country_database, nation)
+	var total := 0
+	for t in HockeyTowns.RINK_TIERS:
+		total += NationInfrastructure.count(state, String(t))
+	var pop := maxf(1.0, float(state.get("pop", 1000000)))
+	for c in HockeyTowns.cities(state, nation):
+		out[String(c["city"])] = float(total) * float(c["pop"]) * 1000.0 / pop
+	return out
+
+
+# ======================================================================= senior camps
+
+## The month before the Worlds or the Olympics every nation brings its best 40 seniors
+## together: they get to know each other (chemistry, as two national team games each
+## pair) and the manager sees a camp form rating to help pick the squad.
+const SENIOR_CAMP_SIZE := 40
+const SENIOR_CAMP_GAMES := 2
+
+
+func _run_senior_camps(world_state: Dictionary, player_pool: Array, year: int, month: int) -> Array:
+	var next_year := year + 1 if month == 12 else year
+	var next_month := 1 if month == 12 else month + 1
+	var upcoming := {}
+	for t in TournamentRunner.due(next_year, next_month):
+		if String(t["id"]) in ["worlds", "olympics"]:
+			upcoming = t
+			break
+	if upcoming.is_empty():
+		return []
+	var managed := String(world_state.get("managed_nation", ""))
+	var by_nation := {}
+	for p in player_pool:
+		if int(p.age) < 18:
+			continue
+		var n: String = p.sporting_nation()
+		if not by_nation.has(n):
+			by_nation[n] = []
+		(by_nation[n] as Array).append(p)
+	var news: Array = []
+	for n in by_nation.keys():
+		var list: Array = by_nation[n]
+		list.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+		var camp: Array = list.slice(0, mini(SENIOR_CAMP_SIZE, list.size()))
+		for i in range(camp.size()):
+			for j in range(camp.size()):
+				if i != j:
+					camp[i].add_intl_games(int(camp[j].id), SENIOR_CAMP_GAMES, year)
+		if String(n) != managed:
+			continue
+		var form := {}
+		var ranked: Array = []
+		for p in camp:
+			var f := int(round(float(p.current_ability) + _rng.randfn(0.0, 4.0) + CharacterTraits.effect(p, "camp_gain") * 10.0))
+			form[str(int(p.id))] = f
+			ranked.append([f, p.get_full_name()])
+		ranked.sort_custom(func(a, b) -> bool: return int(a[0]) > int(b[0]))
+		world_state["senior_camp"] = {"tid": String(upcoming["id"]), "year": next_year, "name": String(upcoming["name"]), "form": form}
+		var best: Array = []
+		for i in range(mini(3, ranked.size())):
+			best.append("%s (%d)" % [String(ranked[i][1]), int(ranked[i][0])])
+		news.append("Senior camp before the %s: %d invited. Standouts: %s. Camp form shows on the squad page." % [
+			String(upcoming["name"]), camp.size(), ", ".join(PackedStringArray(best))])
+	return news
+
+
+## Your tournament squad starts as your U18/U20 roster (juniors) or your 25 best by camp
+## form (seniors). You can still change it until the first game.
+func _default_user_squad(world_state: Dictionary, player_pool: Array, state: Dictionary, nation: String) -> void:
+	var tid := String(state.get("id", ""))
+	var ids: Array = []
+	if tid == "wjc" or tid == "u18_worlds":
+		var program: Dictionary = _country_db_ref.get_program(nation) if _country_db_ref != null else {}
+		ids = NationalProgram.roster_ids(program, "u20" if tid == "wjc" else "u18").duplicate()
+	else:
+		var camp: Dictionary = world_state.get("senior_camp", {})
+		var form: Dictionary = camp.get("form", {}) if String(camp.get("tid", "")) == tid else {}
+		if form.is_empty():
+			return
+		var scored: Array = []
+		for k in form.keys():
+			scored.append([int(form[k]), int(k)])
+		scored.sort_custom(func(a, b) -> bool: return int(a[0]) > int(b[0]))
+		for row in scored:
+			ids.append(int(row[1]))
+	if ids.is_empty():
+		return
+	var lookup := TournamentRunner.build_lookup(player_pool)
+	var max_age := int(state.get("max_age", 99))
+	var picked: Array = []
+	var goalies := 0
+	for pid in ids:
+		var p = lookup.get(int(pid))
+		if p == null or int(p.age) > max_age:
+			continue
+		if picked.size() >= TournamentRunner.SQUAD_MAX:
+			break
+		picked.append(int(pid))
+		if String(p.position) == "G":
+			goalies += 1
+	# Keep enough goalies: swap the last skaters picked for the next goalies in line.
+	var slot := picked.size() - 1
+	for pid in ids:
+		if goalies >= 3 or slot < 0:
+			break
+		var g = lookup.get(int(pid))
+		if g == null or String(g.position) != "G" or picked.has(int(pid)) or int(g.age) > max_age:
+			continue
+		while slot >= 0 and String(lookup[int(picked[slot])].position) == "G":
+			slot -= 1
+		if slot < 0:
+			break
+		picked[slot] = int(pid)
+		slot -= 1
+		goalies += 1
+	_tournaments.set_user_squad(state, picked, lookup)
+
+
 ## Coaches (salaries; the July market) and the managed federation's monthly books.
 func _process_staff_and_money(world_state: Dictionary, country_database, month: int) -> Array:
 	var managed := String(world_state.get("managed_nation", ""))
@@ -457,6 +684,7 @@ func begin_user_tournament(world_state: Dictionary, player_pool: Array, t: Dicti
 		state = _tournaments.start(t, _tournament_field(world_state, player_pool, t), year, nation)
 	# Head coaches for every nation in it (picked up now, in case you just hired one).
 	state["coaches"] = Coaches.map(world_state)
+	_default_user_squad(world_state, player_pool, state, nation)
 	# How heated each of your matchups is (more fights in heated games).
 	var heat := {}
 	for n in state.get("nations", []):

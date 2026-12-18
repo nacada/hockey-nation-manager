@@ -605,6 +605,15 @@ func _news_card() -> Control:
 				lines.append("%d players from other nations earned traits at the %s." % [others, String(t.get("name", ""))])
 		for line in report.get("staff_news", []):
 			lines.append(String(line))
+		for line in report.get("senior_camp_news", []):
+			lines.append(String(line))
+		var towns: Dictionary = report.get("town_camps", {})
+		if int(towns.get("towns", 0)) > 0:
+			var tops: Array = []
+			for t in (towns.get("list", []) as Array).slice(0, 3):
+				tops.append("%s (%s, %d: %s)" % [String(t["town"]), String(t["pro"]), int(t["ability"]), String(t["type"]).to_lower()])
+			lines.append("Town camps: %d towns coached %d kids; %d got better, %d new badges. Best: %s." % [int(towns["towns"]),
+				int(towns["players"]), int(towns["improved"]), int(towns["badges"]), ", ".join(PackedStringArray(tops))])
 		for line in report.get("infrastructure_news", []):
 			lines.append(String(line))
 		for line in report.get("league_news", []):
@@ -1232,8 +1241,11 @@ func _render_squad() -> void:
 func _squad_row(p) -> Control:
 	var picked := _squad_pick.has(int(p.id))
 	var b := Button.new()
-	b.text = "%s  %s   %s · age %d · %d%s" % ["[x]" if picked else "[  ]", p.get_full_name(), String(p.position), int(p.age),
-		int(round(float(p.current_ability))), "\n      %s" % String(p.current_team_name) if String(p.current_team_name) != "" else ""]
+	var camp: Dictionary = _world.get("senior_camp", {})
+	var form: Dictionary = camp.get("form", {}) if _tournament_active() and String(camp.get("tid", "")) == String(_world["active_tournament"].get("id", "")) else {}
+	var form_text := "   ·   camp form %d" % int(form[str(int(p.id))]) if form.has(str(int(p.id))) else ""
+	b.text = "%s  %s   %s · age %d · %d%s%s" % ["[x]" if picked else "[  ]", p.get_full_name(), String(p.position), int(p.age),
+		int(round(float(p.current_ability))), form_text, "\n      %s" % String(p.current_team_name) if String(p.current_team_name) != "" else ""]
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(0, 68)
 	b.add_theme_font_size_override("font_size", 20)

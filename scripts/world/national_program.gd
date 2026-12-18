@@ -6,9 +6,13 @@ extends RefCounted
 ##   - a yearly development IDEAL (Skating, Shooting, Playmaking, Truculence, Defense,
 ##     Goaltending). It shapes that year's newgens, nudges every youth player's growth
 ##     and badge learning toward it, and makes camps of the matching type work better.
-##   - a CAMP CALENDAR: up to 4 U18 invitation camps a year (July, August, December,
-##     April), each with a type and a quality the program pays for out of its budget.
-##   - INVITE LISTS with limited spots per camp.
+##   - JUNIOR ROSTERS: a 25-man U18 and U20 national roster kept all year, each with
+##     twice as many redshirts (50) behind it. The manager picks them; empty spots fill
+##     with the best eligible players.
+##   - a CAMP CALENDAR: up to 4 junior camps a year (July, August, December, April), each
+##     for the U18 or U20 group (roster + redshirts), with a type and a quality paid for
+##     out of the budget. There are no senior camps except the one before the Worlds and
+##     Olympics (see WorldCycleSimulator), and towns run camps of their own every month.
 ## AI programs choose all of this themselves. A human-run program uses the manager's
 ## choices and only auto-fills what was left empty (e.g. invites for a camp).
 ##
@@ -39,6 +43,15 @@ const IDEALS := {
 
 ## Camp windows (months) and how many players each camp can take.
 const CAMP_MONTHS := [7, 8, 12, 4]
+## Which group each window is for by default (the U20 camp in December is right before
+## the World Juniors, the April one before the U18 Worlds).
+const CAMP_TEAM_BY_MONTH := {7: "u20", 8: "u18", 12: "u20", 4: "u18"}
+## Junior national rosters: size, redshirts per roster spot, age limit.
+const TEAMS := {"u18": {"label": "U18", "max_age": 18}, "u20": {"label": "U20", "max_age": 20}}
+const ROSTER_SIZE := 25
+const REDSHIRT_FACTOR := 2
+const ROSTER_GOALIES := 3
+const REDSHIRT_GOALIES := 4
 const SKATER_CAMP_SPOTS := 24
 const GOALIE_CAMP_SPOTS := 8
 ## Program year starts in June: budgets reset, AI picks its ideal and calendar.
@@ -121,6 +134,104 @@ static func camp_spots(camp_type: String) -> int:
 	return GOALIE_CAMP_SPOTS if camp_type == "Goaltending" else SKATER_CAMP_SPOTS
 
 
+# ======================================================================= junior rosters
+
+static func team_of(camp: Dictionary) -> String:
+	return String(camp.get("team", CAMP_TEAM_BY_MONTH.get(int(camp.get("month", 7)), "u18")))
+
+
+static func rosters(program: Dictionary) -> Dictionary:
+	if not program.has("rosters"):
+		program["rosters"] = {"u18": [], "u20": []}
+	if not program.has("redshirts"):
+		program["redshirts"] = {"u18": [], "u20": []}
+	return program
+
+
+static func roster_ids(program: Dictionary, team: String) -> Array:
+	return rosters(program)["rosters"].get(team, [])
+
+
+static func redshirt_ids(program: Dictionary, team: String) -> Array:
+	return rosters(program)["redshirts"].get(team, [])
+
+
+static func is_team_eligible(player, team: String, nation: String) -> bool:
+	return int(player.age) <= int(TEAMS[team]["max_age"]) and player.sporting_nation() == nation
+
+
+## Drops players who aged out or left, then fills empty spots with the best eligible
+## players (keeping a few goalies in each group). youth: the nation's players 20 and under.
+func refresh_rosters(program: Dictionary, youth: Array, nation: String) -> void:
+	rosters(program)
+	for team in TEAMS.keys():
+		var eligible := {}
+		for p in youth:
+			if is_team_eligible(p, String(team), nation):
+				eligible[int(p.id)] = p
+		var roster: Array = []
+		for pid in roster_ids(program, String(team)):
+			if eligible.has(int(pid)) and not roster.has(int(pid)):
+				roster.append(int(pid))
+		var reds: Array = []
+		for pid in redshirt_ids(program, String(team)):
+			if eligible.has(int(pid)) and not roster.has(int(pid)) and not reds.has(int(pid)):
+				reds.append(int(pid))
+		var rest: Array = []
+		var benched: Array = program.get("benched", [])
+		for pid in eligible.keys():
+			if not roster.has(pid) and not reds.has(pid) and not benched.has(pid):
+				rest.append(eligible[pid])
+		rest.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+		_fill(roster, rest, eligible, ROSTER_SIZE, ROSTER_GOALIES)
+		_fill(reds, rest, eligible, ROSTER_SIZE * REDSHIRT_FACTOR, REDSHIRT_GOALIES)
+		program["rosters"][team] = roster
+		program["redshirts"][team] = reds
+
+
+## Fill a group to size from the best of rest (which shrinks), with at least min_goalies.
+func _fill(group: Array, rest: Array, eligible: Dictionary, size_limit: int, min_goalies: int) -> void:
+	var goalies := 0
+	for pid in group:
+		if String(eligible[int(pid)].position) == "G":
+			goalies += 1
+	var i := 0
+	while goalies < min_goalies and i < rest.size() and group.size() < size_limit:
+		if String(rest[i].position) == "G":
+			group.append(int(rest[i].id))
+			rest.remove_at(i)
+			goalies += 1
+		else:
+			i += 1
+	while group.size() < size_limit and not rest.is_empty():
+		group.append(int(rest[0].id))
+		rest.remove_at(0)
+
+
+## Moves a player to "roster", "redshirt" or "out" of a team's group. Returns "" or why not.
+static func set_roster_spot(program: Dictionary, team: String, pid: int, spot: String) -> String:
+	rosters(program)
+	var roster: Array = program["rosters"][team]
+	var reds: Array = program["redshirts"][team]
+	if spot == "roster" and not roster.has(pid) and roster.size() >= ROSTER_SIZE:
+		return "The roster is full (%d). Move someone to the redshirts first." % ROSTER_SIZE
+	if spot == "redshirt" and not reds.has(pid) and reds.size() >= ROSTER_SIZE * REDSHIRT_FACTOR:
+		return "The redshirts are full (%d)." % (ROSTER_SIZE * REDSHIRT_FACTOR)
+	roster.erase(pid)
+	reds.erase(pid)
+	if spot == "roster":
+		roster.append(pid)
+	elif spot == "redshirt":
+		reds.append(pid)
+	# Out players stay out until the manager adds them back.
+	var benched: Array = program.get("benched", [])
+	benched.erase(pid)
+	if spot == "out":
+		benched.append(pid)
+	program["benched"] = benched
+	return ""
+
+
 static func is_camp_eligible(player, camp_type: String) -> bool:
 	if not CampSimulatorScript.is_camp_eligible(player):
 		return false
@@ -144,6 +255,7 @@ func process_month(country_database, player_pool: Array, year: int, month: int) 
 		# Development focuses are automatic for every nation (no plans screen).
 		if month == 1:
 			assign_ai_development_plans(program, youth)
+		refresh_rosters(program, youth, nation)
 		for camp in program.get("camp_plan", []):
 			if int(camp.get("month", 0)) == month and String(camp.get("status", "planned")) == "planned":
 				var result := _run_planned_camp(program, country, camp, youth, year)
@@ -169,6 +281,7 @@ func _start_program_year(program: Dictionary, country: Dictionary, youth: Array,
 			for camp in plan:
 				camp["status"] = "planned"
 				camp["invites"] = []
+				camp["team"] = team_of(camp)
 		return
 	program["ideal"] = ai_pick_ideal(program, youth)
 	program["camp_plan"] = ai_camp_plan(country, String(program["ideal"]))
@@ -222,7 +335,7 @@ func ai_camp_plan(country: Dictionary, ideal: String) -> Array:
 	var plan: Array = []
 	for i in range(camp_count):
 		plan.append({"month": int(CAMP_MONTHS[i]), "type": String(types[i]), "quality": snappedf(quality, 0.01),
-			"invites": [], "status": "planned"})
+			"invites": [], "status": "planned", "team": String(CAMP_TEAM_BY_MONTH[int(CAMP_MONTHS[i])])})
 	return plan
 
 
@@ -297,24 +410,25 @@ func _run_planned_camp(program: Dictionary, country: Dictionary, camp: Dictionar
 		# Over budget: run it at whatever quality is left.
 		quality = quality_for_money(maxf(0.0, budget - float(program.get("budget_spent", 0.0))))
 		cost = camp_cost(quality)
-	var invite_ids: Array = camp.get("invites", [])
-	var auto_filled := false
-	if invite_ids.is_empty():
-		invite_ids = auto_invites(camp_type, youth)
-		auto_filled = true
+	# Invitational: the team's roster plus its redshirts (goalies only for goalie camps).
+	var team := team_of(camp)
+	var max_age := int(TEAMS[team]["max_age"])
 	var wanted := {}
-	for pid in invite_ids:
+	for pid in roster_ids(program, team):
 		wanted[int(pid)] = true
+	for pid in redshirt_ids(program, team):
+		wanted[int(pid)] = true
+	var auto_filled := false
 	var players: Array = []
 	for p in youth:
-		if wanted.has(int(p.id)) and is_camp_eligible(p, camp_type) and players.size() < camp_spots(camp_type):
+		if wanted.has(int(p.id)) and int(p.age) <= max_age and (String(p.position) == "G") == (camp_type == "Goaltending"):
 			players.append(p)
 	camp["status"] = "done"
 	if players.is_empty():
 		return {}
 	program["budget_spent"] = float(program.get("budget_spent", 0.0)) + cost
 	var ideal := String(program.get("ideal", ""))
-	var context := {"ideal_camp_type": String(IDEALS.get(ideal, {}).get("camp_type", "")), "ideal": ideal}
+	var context := {"ideal_camp_type": String(IDEALS.get(ideal, {}).get("camp_type", "")), "ideal": ideal, "max_age": max_age}
 	var result: Dictionary = _camp_sim.run_camp(players, camp_type, effective_quality(quality, country), context)
 	var gains := 0.0
 	var badges := 0
@@ -339,7 +453,7 @@ func _run_planned_camp(program: Dictionary, country: Dictionary, camp: Dictionar
 		if not new_traits.is_empty():
 			line += "  New trait: " + ", ".join(new_traits)
 		details.append(line)
-	var entry := {"year": year, "month": int(camp.get("month", 0)), "type": camp_type, "quality": snappedf(quality, 0.01),
+	var entry := {"year": year, "month": int(camp.get("month", 0)), "type": camp_type, "team": String(TEAMS[team]["label"]), "quality": snappedf(quality, 0.01),
 		"players": players.size(), "avg_gain": snappedf(gains / float(players.size()), 0.01), "badges": badges,
 		"standout": best_name, "auto_invites": auto_filled, "details": details, "earners": earners}
 	camp["last_result"] = entry
@@ -359,7 +473,7 @@ func _youth_by_nation(player_pool: Array) -> Dictionary:
 	for p in player_pool:
 		if int(p.age) > YOUTH_PLAN_MAX_AGE:
 			continue
-		var nation := String(p.nation)
+		var nation: String = p.sporting_nation()
 		if not out.has(nation):
 			out[nation] = []
 		(out[nation] as Array).append(p)

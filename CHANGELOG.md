@@ -11,6 +11,21 @@ editor); "untested" means it passed static checks only.
   if he's about as good as their current one (you get compensation if he was coaching you).
 - Every nation now has at least one coach of its own nationality somewhere, so it can always ask.
 - Staff page: a "From <your nation>" list at the top shows every coach from your country.
+- **Town camps.** Every town with a rink, where a pro grew up, now coaches its own kids (19 and
+  under) every month, with no input from you. The session is as good as the town's best pro
+  (a 95 star teaches almost perfectly, a 55 journeyman barely helps), it teaches his speciality
+  (his best stat), and the town's best goalie pro coaches its young goalies. One star from a small
+  town can lift a whole generation there; nations with many good pros get it everywhere.
+  Your towns' results show in the monthly news.
+- **U18 and U20 rosters.** Each nation keeps a 25-man U18 and U20 roster all year, each with 50
+  redshirts behind it (Program > Rosters). Empty spots fill with the best eligible players;
+  players you mark "out" stay out.
+- **Junior camps are invitationals:** each calendar camp is for the U18 or U20 group and invites
+  its whole roster plus redshirts (no more invite lists). Juniors' tournament squads start from
+  the matching roster.
+- **Senior camp only before the Worlds and Olympics:** every nation's best 40 meet the month
+  before. It builds chemistry (two national team games for every pair) and gives each invitee a
+  camp form rating, shown on the squad page; your senior squad starts from the 25 best by form.
 
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,

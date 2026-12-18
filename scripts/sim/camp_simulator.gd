@@ -45,8 +45,9 @@ func run_camp(players: Array, camp_type: String, quality: float, context: Dictio
 	var results: Array[Dictionary] = []
 	var focus: Dictionary = CAMP_FOCUS.get(camp_type, CAMP_FOCUS["Skills"])
 
+	var max_age := int(context.get("max_age", MAX_CAMP_AGE))
 	for player in players:
-		if not is_camp_eligible(player):
+		if int(player.age) > max_age:
 			continue
 		var before_stats: Dictionary = player.core_stats.duplicate(true)
 		var before_badges: Array[Dictionary] = player.visible_traits.duplicate(true)
@@ -90,6 +91,37 @@ func _build_growth_roll(player, quality: float) -> float:
 	base += CharacterTraits.effect(player, "camp_gain") * 20.0
 	base += _rng.randfn(0.0, 9.0)
 	return clampf(base, 1.0, 99.0)
+
+## A town's monthly session: lighter than a national camp. Players only change if the
+## session clicks for them (most months nothing happens for most kids), and a badge
+## attempt comes with chance badge_chance x quality. Returns {players, improved, gain, badges}.
+func run_session(players: Array, camp_type: String, quality: float, badge_chance: float = 0.25) -> Dictionary:
+	var q := clampf(quality, 0.0, 1.0)
+	var focus: Dictionary = CAMP_FOCUS.get(camp_type, CAMP_FOCUS["Skills"])
+	var focus_ids: Array = BadgeLibraryScript.CAMP_BADGE_FOCUS.get(camp_type, [])
+	var out := {"players": players.size(), "improved": 0, "gain": 0.0, "badges": 0}
+	for player in players:
+		var roll := _build_growth_roll(player, q)
+		var grows := _growth_scale_from_roll(roll, q) > 0.0
+		var badge := _rng.randf() < badge_chance * q
+		if not grows and not badge:
+			continue
+		var before: float = player.current_ability
+		var before_badges: Array[Dictionary] = player.visible_traits.duplicate(true)
+		if grows:
+			_apply_stat_growth(player, focus, q, roll)
+		if badge:
+			var environment := {"camp_quality": q, "coaching_quality": q, "big_game_result": 0.0, "tournament_prestige": 0.0}
+			_badge_library.progress_random_badge(player, _rng, (roll - 40.0) / 10.0, environment, focus_ids)
+		player.refresh_visible_traits(_badge_library.build_visible_badges(player))
+		player.recalculate_current_ability()
+		var delta: float = player.current_ability - before
+		if delta > 0.05:
+			out["improved"] = int(out["improved"]) + 1
+			out["gain"] = float(out["gain"]) + delta
+		out["badges"] = int(out["badges"]) + _describe_new_badges(before_badges, player.visible_traits).size()
+	return out
+
 
 ## Young players soak up coaching; veterans mostly maintain.
 func _age_absorption(age: int) -> float:

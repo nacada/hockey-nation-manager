@@ -29,6 +29,7 @@ Design rules that stay fixed are at the bottom.
 - Getting fired (the board changes your money, never your job).
 
 ## Known limits
+- Town camps run for every nation every month: check the month-advance speed on the phone.
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
 - Seasons recorded before v14 lack games played; chemistry estimates 30 games for them.
 - Populations and GDP in `countries.json` are rounded estimates.

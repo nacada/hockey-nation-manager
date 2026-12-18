@@ -161,7 +161,10 @@ func _build_world_section(world_state: Dictionary) -> Dictionary:
 		# Head coaches, your federation's books and board, and you.
 		"coaches": world_state.get("coaches", {}).duplicate(true),
 		"federation": world_state.get("federation", {}).duplicate(true),
-		"manager": world_state.get("manager", {}).duplicate(true)
+		"manager": world_state.get("manager", {}).duplicate(true),
+		# Last month's town camps and the latest senior camp (your nation).
+		"town_camps": world_state.get("town_camps", {}).duplicate(true),
+		"senior_camp": world_state.get("senior_camp", {}).duplicate(true)
 	}
 
 func _build_player_section(player_pool: Array) -> Dictionary:
