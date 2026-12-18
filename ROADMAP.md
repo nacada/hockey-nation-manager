@@ -12,6 +12,8 @@ Design rules that stay fixed are at the bottom.
    coach salaries vs budgets, prize money.
 
 ## Planned
+- **History mode eras**: 2010, 1998, 1980, 1972 starts with era nations, rankings and divisions.
+- **Team logos**: player-made logos from logo packs on league teams.
 - **Assistant staff**: goalie coach, scouts, physio (once injuries exist).
 - **Hosting tournaments**: bid to host; ticket money, home crowd.
 - **Aging curves by position** (goalies peak late); veterans step down to lower leagues before retiring.

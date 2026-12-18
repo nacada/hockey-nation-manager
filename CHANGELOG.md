@@ -26,6 +26,20 @@ editor); "untested" means it passed static checks only.
 - **Senior camp only before the Worlds and Olympics:** every nation's best 40 meet the month
   before. It builds chemistry (two national team games for every pair) and gives each invitee a
   camp form rating, shown on the squad page; your senior squad starts from the 25 best by form.
+- **New main menu.** A crest header and a two-column grid of big tiles, each with its own page:
+  - New Career: choose a roster pack, then Choose Your Nation, Random Nation, or Challenge (a random
+    nation from the difficulty tier you pick).
+  - Load Career: every save (newest first) with Delete on each and Delete all (two taps).
+  - History Mode: today's world, with past eras listed as coming later.
+  - Roster: installed packs; Browse (search the community list, filter rosters/logos, tap to
+    download), Paste a Pack (install from copied text), Share Mine (pack every player you created
+    or edited in a save, install it and copy it to share).
+  - Exhibition (the quick match), Patch Notes (this file, in game), Settings (text/button size,
+    community list address) and Community (bug reports, ideas, shared rosters).
+- Roster packs: players you create or edit are marked so they can be shared; a pack chosen for a
+  new career adds its players (any age, with the pack's skills and faces) before the first month.
+- Community list lives in the repo's `community/` folder (with an example pack). The game can only
+  download from it while the repository is public.
 
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,

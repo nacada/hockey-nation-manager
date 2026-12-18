@@ -71,6 +71,8 @@ var caps: int = 0
 var intl_goals: int = 0
 var intl_points: int = 0
 var intl_medals: Array = []
+## Made or edited in the creator (these go into shared roster packs).
+var custom := false
 ## National team games played with each teammate: {"<id>": [games, last year]}.
 var intl_mates: Dictionary = {}
 ## Body and background: adult height (cm), a build offset (kg) and hometown.

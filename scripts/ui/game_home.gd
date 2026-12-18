@@ -71,6 +71,8 @@ var _lookup: Dictionary = {}
 var _squad_pick: Dictionary = {}
 var _squad_message := ""
 var _lines_sel: Dictionary = {}
+## Roster pack chosen on the New Career screen (added before the first month).
+var _boot_roster := ""
 var _creator_mode := "manager"
 var _creator_player = null
 var _staff_message := ""
@@ -93,7 +95,23 @@ func _ready() -> void:
 	else:
 		if _save_path == "":
 			_save_path = _saves.create_new_save_path()
-		_show_nation_picker()
+		var options: Dictionary = boot.get("options", {})
+		_boot_roster = String(options.get("roster", ""))
+		match String(options.get("mode", "standard")):
+			"random", "challenge":
+				# A nation picked for you: anywhere, or from one difficulty tier.
+				var rows := _build_picker_rows()
+				var tier := int(options.get("tier", -1))
+				var pool: Array = []
+				for r in rows:
+					if String(options.get("mode", "")) == "random" or int(r["level"]) == tier:
+						pool.append(String(r["nation"]))
+				if pool.is_empty():
+					_show_nation_picker()
+				else:
+					_start_career(String(pool[randi() % pool.size()]))
+			_:
+				_show_nation_picker()
 
 
 # ======================================================================= layout
@@ -347,6 +365,8 @@ func _start_career(nation: String) -> void:
 	_set_loading("Seeding leagues and signing contracts", step + 2, total)
 	await get_tree().process_frame
 	_cycle.set_country_database(_countries)
+	if _boot_roster != "":
+		RosterPack.apply(RosterPack.read(_boot_roster), _cycle, _world, _pool)
 	_cycle.initialize_contracts_for_world(_pool, int(_world.get("year", 2026)), _countries, _seeder)
 	var program := _countries.get_program(_nation)
 	program["human"] = true

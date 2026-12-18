@@ -1,0 +1,7 @@
+{
+	"packs": [
+		{"name": "Example: Hometown Heroes", "author": "HNM", "kind": "roster",
+			"description": "Three made-up prospects to show how packs work",
+			"url": "https://raw.githubusercontent.com/nacada/hockey-nation-manager/main/community/packs/hometown_heroes.json"}
+	]
+}

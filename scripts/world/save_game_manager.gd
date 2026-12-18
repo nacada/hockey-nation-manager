@@ -220,7 +220,8 @@ func _serialize_player(player) -> Dictionary:
 			"intl_points": int(player.intl_points), "medals": player.intl_medals.duplicate(),
 			"mates": player.intl_mates.duplicate(true)},
 		"character_traits": player.character_traits.duplicate(),
-		"dev_focus": player.dev_focus
+		"dev_focus": player.dev_focus,
+		"custom": bool(player.custom)
 	}
 
 func _build_league_and_team_sections(player_pool: Array) -> Dictionary:
@@ -360,6 +361,7 @@ func _deserialize_player(player_data: Dictionary):
 	var player = PlayerScript.new()
 	player.id = int(player_data.get("id", 0))
 	player.first_name = String(player_data.get("first_name", ""))
+	player.custom = bool(player_data.get("custom", false))
 	player.last_name = String(player_data.get("last_name", ""))
 	player.nation = String(player_data.get("nation", ""))
 	player.position = String(player_data.get("position", ""))

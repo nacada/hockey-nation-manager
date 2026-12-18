@@ -1,0 +1,15 @@
+{
+	"format": 1,
+	"kind": "roster",
+	"name": "Example: Hometown Heroes",
+	"author": "HNM",
+	"description": "Three made-up prospects to show how packs work",
+	"players": [
+		{"nation": "Denmark", "first": "Mads", "last": "Kroghholm", "position": "C", "hand": "L", "hometown": "Herning", "age": 17,
+			"stats": {"speed": 74, "strength": 58, "hand_eye": 77, "creativity": 80, "awareness": 71, "compete": 69}},
+		{"nation": "Australia", "first": "Lachlan", "last": "Brennock", "position": "RD", "hand": "R", "hometown": "Melbourne", "age": 18,
+			"stats": {"speed": 66, "strength": 72, "hand_eye": 60, "creativity": 58, "awareness": 70, "compete": 78}},
+		{"nation": "Mexico", "first": "Diego", "last": "Arrieta", "position": "G", "hand": "L", "hometown": "Mexico City", "age": 16,
+			"stats": {"speed": 63, "strength": 55, "hand_eye": 72, "creativity": 50, "awareness": 69, "compete": 66}}
+	]
+}

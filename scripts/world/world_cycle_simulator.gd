@@ -1322,6 +1322,30 @@ func apply_identity(p, data: Dictionary) -> void:
 		p.set_hometown(town)
 	p.ensure_youth_history()
 	p.appearance = (data.get("face", p.get_appearance()) as Dictionary).duplicate(true)
+	p.custom = true
+
+
+## A player from a roster pack: any age, with the pack's skills if it has them.
+## entry: {nation, first, last, position, hand, hometown, age, face, stats}.
+func create_pack_player(world_state: Dictionary, player_pool: Array, entry: Dictionary):
+	var nation := String(entry.get("nation", ""))
+	if _country_db_ref != null and _country_db_ref.get_country_ref(nation).is_empty():
+		return null
+	var max_id := 0
+	for p in player_pool:
+		max_id = maxi(max_id, int(p.id))
+	var age := clampi(int(entry.get("age", 20)), 15, 42)
+	var p = _population._player_generator.generate_player_for_position_quality(nation, String(entry.get("position", "C")), age, 50)
+	p.id = max_id + 1
+	p.birth_year = int(world_state.get("year", 2026)) - age
+	var stats: Dictionary = entry.get("stats", {})
+	for k in stats.keys():
+		if p.core_stats.has(k):
+			p.core_stats[k] = clampf(float(stats[k]), 20.0, 99.0)
+	p.recalculate_current_ability()
+	apply_identity(p, entry)
+	player_pool.append(p)
+	return p
 
 
 func _retirement_chance(p) -> float:

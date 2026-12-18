@@ -1,167 +1,724 @@
 extends Control
+## The main menu: a header with the crest and a two-column grid of big tiles, each opening
+## its own page (new career modes, saves, history, roster packs, community, settings,
+## patch notes). Everything is built in code.
 
 const SaveGameManagerScript = preload("res://scripts/world/save_game_manager.gd")
-const DEBUG_HUB_SCENE := "res://scenes/debug/debug_hub.tscn"
 const GAME_HOME_SCENE := "res://scenes/ui/game_home.tscn"
 const MATCH_TEST_SCENE := "res://scenes/ui/match_test.tscn"
+const REPO_URL := "https://github.com/nacada/hockey-nation-manager"
 
-@onready var _continue_button: Button = %ContinueButton
-@onready var _save_list: ItemList = %SaveList
-@onready var _save_detail: RichTextLabel = %SaveDetail
-@onready var _status_label: Label = %StatusLabel
-@onready var _load_button: Button = %LoadButton
+const BG := Color("0f1317")
+const TILE := Color("22272d")
+const TILE_LINE := Color(1, 1, 1, 0.07)
+const HEADER := Color("173a5e")
+const ACCENT := Color("e0943f")
+const INK := Color("f2f3ee")
+const INK_DIM := Color("a9b2b5")
+const BAD := Color("eb8575")
+const GOOD := Color("85d18f")
+const TAP_SLOP := 18.0
+
+const TIERS := [["Contender", "A medal favourite. Expectations are sky high."],
+	["Established", "A Top Division nation. Stay up, then chase the quarter-finals."],
+	["Climber", "Division I. One good spring from the Top Division."],
+	["Underdog", "Divisions II and III. A small program with a long climb."],
+	["Fledgling", "A federation at the bottom of the pyramid."],
+	["Blank Slate", "No federation and barely any players."]]
 
 var _save_manager: SaveGameManager = SaveGameManagerScript.new()
-var _save_summaries: Array[Dictionary] = []
-var _delete_button: Button
-var _delete_armed := false
+var _saves: Array[Dictionary] = []
+var _page := "root"
+var _history: Array = []
+var _back: Button
+var _crest: Control
+var _title: Label
+var _body: VBoxContainer
+var _scroll: ScrollContainer
+var _message := ""
+var _armed := ""
+var _roster_choice := 0
+var _community: Array = []
+var _community_status := ""
+var _community_query := ""
+var _community_kind := "all"
+var _community_list: VBoxContainer
+var _http: HTTPRequest
+var _download_name := ""
+
 
 func _ready() -> void:
-	_apply_theme()
-	_delete_button = Button.new()
-	_delete_button.text = "Delete all saves"
-	_delete_button.pressed.connect(_on_delete_saves_pressed)
-	_load_button.get_parent().add_child(_delete_button)
-	var build := Label.new()
-	build.text = "Build %s" % String(ProjectSettings.get_setting("application/config/version", "?"))
-	_load_button.get_parent().add_child(build)
-	_refresh_saves()
+	AppState.apply_settings()
+	_build()
+	_saves = _save_manager.list_save_summaries()
+	_saves.sort_custom(func(a, b) -> bool: return int(a.get("modified_unix", 0)) > int(b.get("modified_unix", 0)))
+	_show("root")
 
-func _apply_theme() -> void:
-	var ui_theme: Theme = Theme.new()
 
-	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
-	panel_style.bg_color = Color("13202b")
-	panel_style.border_color = Color("c4d7cf")
-	panel_style.set_border_width_all(1)
-	panel_style.set_corner_radius_all(14)
-	panel_style.content_margin_left = 14
-	panel_style.content_margin_top = 14
-	panel_style.content_margin_right = 14
-	panel_style.content_margin_bottom = 14
+# ======================================================================= layout
 
-	var button_normal: StyleBoxFlat = StyleBoxFlat.new()
-	button_normal.bg_color = Color("d98f3d")
-	button_normal.border_color = Color("f1d4a6")
-	button_normal.set_border_width_all(1)
-	button_normal.set_corner_radius_all(10)
-	button_normal.content_margin_left = 12
-	button_normal.content_margin_top = 8
-	button_normal.content_margin_right = 12
-	button_normal.content_margin_bottom = 8
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var root := VBoxContainer.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_theme_constant_override("separation", 0)
+	add_child(root)
 
-	var button_hover: StyleBoxFlat = button_normal.duplicate()
-	button_hover.bg_color = Color("e8a75c")
+	var header := PanelContainer.new()
+	header.add_theme_stylebox_override("panel", _box(HEADER, HEADER, 0, 0, 16))
+	header.custom_minimum_size = Vector2(0, 150)
+	root.add_child(header)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 12)
+	header.add_child(bar)
+	_back = _flat_button("<", _on_back, 44)
+	_back.custom_minimum_size = Vector2(90, 0)
+	bar.add_child(_back)
+	var left_pad := Control.new()
+	left_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(left_pad)
+	_crest = Crest.new()
+	_crest.custom_minimum_size = Vector2(120, 120)
+	bar.add_child(_crest)
+	_title = Label.new()
+	_title.add_theme_font_size_override("font_size", 40)
+	_title.add_theme_color_override("font_color", INK)
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(_title)
+	var right_pad := Control.new()
+	right_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(right_pad)
+	var version := Label.new()
+	version.text = String(ProjectSettings.get_setting("application/config/version", ""))
+	version.add_theme_font_size_override("font_size", 22)
+	version.add_theme_color_override("font_color", ACCENT)
+	version.custom_minimum_size = Vector2(90, 0)
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bar.add_child(version)
 
-	var button_pressed: StyleBoxFlat = button_normal.duplicate()
-	button_pressed.bg_color = Color("b7732d")
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 12
+	root.add_child(_scroll)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 0)
+	_scroll.add_child(_body)
 
-	ui_theme.set_stylebox("panel", "PanelContainer", panel_style)
-	ui_theme.set_stylebox("normal", "Button", button_normal)
-	ui_theme.set_stylebox("hover", "Button", button_hover)
-	ui_theme.set_stylebox("pressed", "Button", button_pressed)
-	ui_theme.set_color("font_color", "Button", Color("14212f"))
-	ui_theme.set_color("font_hover_color", "Button", Color("14212f"))
-	ui_theme.set_color("font_pressed_color", "Button", Color("14212f"))
-	ui_theme.set_color("font_color", "Label", Color("eef2ea"))
-	ui_theme.set_color("default_color", "RichTextLabel", Color("eef2ea"))
-	ui_theme.set_color("font_color", "ItemList", Color("eef2ea"))
-	ui_theme.set_color("font_selected_color", "ItemList", Color("14212f"))
-	ui_theme.set_color("guide_color", "ItemList", Color("5d7c77"))
+	_http = HTTPRequest.new()
+	_http.timeout = 15.0
+	_http.request_completed.connect(_on_http_done)
+	add_child(_http)
 
-	self.theme = ui_theme
 
-func _refresh_saves() -> void:
-	_save_summaries = _save_manager.list_save_summaries()
-	_save_list.clear()
-	for summary in _save_summaries:
-		_save_list.add_item("%s | Y%d M%d" % [
-			String(summary.get("save_name", "Save")),
-			int(summary.get("year", 2026)),
-			int(summary.get("month", 1))
-		])
-	var has_saves: bool = not _save_summaries.is_empty()
-	if _delete_button != null:
-		_delete_button.disabled = not has_saves
-	_continue_button.disabled = not has_saves
-	_load_button.disabled = not has_saves
-	if has_saves:
-		_save_list.select(0)
-		_render_save_detail(0)
-		_status_label.text = "Most recent save is ready to continue."
-	else:
-		_save_detail.text = "No save files found in user://saves."
-		_status_label.text = "Start a new game to create the first save."
+func _show(page: String, remember: bool = true) -> void:
+	if remember and page != _page:
+		_history.append(_page)
+	_page = page
+	_armed = ""
+	for c in _body.get_children():
+		c.queue_free()
+	_back.visible = page != "root"
+	_crest.visible = page == "root"
+	_title.visible = page != "root"
+	_scroll.scroll_vertical = 0
+	match page:
+		"root":
+			_history.clear()
+			_render_root()
+		"new":
+			_render_new()
+		"challenge":
+			_render_challenge()
+		"load":
+			_render_load()
+		"history":
+			_render_history_mode()
+		"roster":
+			_render_roster()
+		"export":
+			_render_export()
+		"community":
+			_render_community()
+		"settings":
+			_render_settings()
+		"feedback":
+			_render_feedback()
+		"notes":
+			_render_notes()
 
-func _render_save_detail(index: int) -> void:
-	if index < 0 or index >= _save_summaries.size():
-		_save_detail.text = "Select a save to inspect it."
-		return
-	var summary: Dictionary = _save_summaries[index]
-	_save_detail.text = "\n".join([
-		"[b]%s[/b]" % String(summary.get("save_name", "Save")),
-		"Path: %s" % String(summary.get("path", "")),
-		"Updated: %s" % String(summary.get("updated_at_utc", "")),
-		"World Date: Year %d, Month %d" % [int(summary.get("year", 2026)), int(summary.get("month", 1))],
-		"Months Played: %d" % int(summary.get("months_elapsed", 0))
-	])
 
-func _open_debug_hub() -> void:
+func _on_back() -> void:
+	var to := "root" if _history.is_empty() else String(_history.pop_back())
+	_show(to, false)
+
+
+func _note() -> void:
+	if _message != "":
+		_body.add_child(_pad(_text(_message, 24, ACCENT, true)))
+		_message = ""
+
+
+# ======================================================================= root
+
+func _render_root() -> void:
+	var latest := "Play your latest career" if _saves.is_empty() else "Continue %s" % String(_saves[0].get("save_name", ""))
+	var tiles := [
+		["New Career", "Take charge of a nation's hockey program", _show.bind("new")],
+		["Load Career", latest if not _saves.is_empty() else "No saved careers yet", _show.bind("load")],
+		["History Mode", "Start a career in the past", _show.bind("history")],
+		["Roster", "Create and share players and rosters", _show.bind("roster")],
+		["Exhibition", "Watch a one-off game between two nations", _on_exhibition],
+		["Patch Notes", "What's new in %s" % String(ProjectSettings.get_setting("application/config/version", "")), _show.bind("notes")],
+		["Settings", "General settings", _show.bind("settings")],
+		["Community", "Bugs, ideas and shared rosters", _show.bind("feedback")]]
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for t in tiles:
+		grid.add_child(_tile(String(t[0]), String(t[1]), t[2], 470.0, 56))
+	_body.add_child(grid)
+
+
+func _on_exhibition() -> void:
+	get_tree().change_scene_to_file(MATCH_TEST_SCENE)
+
+
+# ======================================================================= new career
+
+func _render_new() -> void:
+	_title.text = "New Career"
+	_note()
+	var packs := _roster_packs()
+	var names: Array = ["Default world"]
+	for p in packs:
+		names.append(String(p["name"]))
+	_roster_choice = clampi(_roster_choice, 0, names.size() - 1)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_text("Roster:", 26, INK_DIM))
+	var pick := _flat_button(String(names[_roster_choice]), _on_cycle_roster.bind(names.size()), 26)
+	pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pick.add_theme_stylebox_override("normal", _box(TILE, ACCENT, 2, 10, 12))
+	row.add_child(pick)
+	_body.add_child(_pad(row))
+	_body.add_child(_pad(_text("Packs from the Roster page add their players to the world. Tap to change.", 20, INK_DIM, true)))
+	_body.add_child(_tile("Choose Your Nation", "Any of the 201 nations, from Canada to Tuvalu", _start.bind({"mode": "standard"}), 300.0, 48))
+	_body.add_child(_tile("Random Nation", "The game picks a nation for you, anywhere in the world", _start.bind({"mode": "random"}), 300.0, 48))
+	_body.add_child(_tile("Challenge", "A random nation from the difficulty tier you choose", _show.bind("challenge"), 300.0, 48))
+
+
+func _render_challenge() -> void:
+	_title.text = "Challenge"
+	for i in range(TIERS.size()):
+		_body.add_child(_tile(String(TIERS[i][0]), String(TIERS[i][1]), _start.bind({"mode": "challenge", "tier": i}), 240.0, 44))
+
+
+func _on_cycle_roster(count: int) -> void:
+	_roster_choice = (_roster_choice + 1) % maxi(1, count)
+	_show("new", false)
+
+
+func _roster_packs() -> Array:
+	var out: Array = []
+	for p in RosterPack.list_installed():
+		if String(p["kind"]) == "roster":
+			out.append(p)
+	return out
+
+
+func _start(options: Dictionary) -> void:
+	var packs := _roster_packs()
+	var opts := options.duplicate()
+	opts["roster"] = String(packs[_roster_choice - 1]["path"]) if _roster_choice > 0 and _roster_choice - 1 < packs.size() else ""
+	var stamp: Dictionary = Time.get_datetime_dict_from_system()
+	var save_name := "Career %04d-%02d-%02d %02d:%02d" % [int(stamp["year"]), int(stamp["month"]), int(stamp["day"]), int(stamp["hour"]), int(stamp["minute"])]
+	AppState.begin_new_game(_save_manager.create_new_save_path(), save_name, opts)
 	get_tree().change_scene_to_file(GAME_HOME_SCENE)
 
-## Two taps: the first arms it, the second deletes every file in user://saves.
-func _on_delete_saves_pressed() -> void:
-	if not _delete_armed:
-		_delete_armed = true
-		_delete_button.text = "Tap again to delete %d saves for good" % _save_summaries.size()
+
+# ======================================================================= load
+
+func _render_load() -> void:
+	_title.text = "Load Career"
+	_note()
+	if _saves.is_empty():
+		_body.add_child(_pad(_text("No saved careers yet. Start one from New Career.", 26, INK_DIM, true)))
 		return
-	_delete_armed = false
-	_delete_button.text = "Delete all saves"
+	for i in range(_saves.size()):
+		var s: Dictionary = _saves[i]
+		var sub := "Year %d, %s   ·   %d months played\nSaved %s" % [int(s.get("year", 2026)),
+			NationalProgram.MONTH_NAMES[clampi(int(s.get("month", 1)), 1, 12)], int(s.get("months_elapsed", 0)),
+			String(s.get("updated_at_utc", "")).replace("T", " ").left(16)]
+		var tile := _tile(String(s.get("save_name", "Career")), sub, _on_load.bind(String(s["path"])), 230.0, 40)
+		_body.add_child(tile)
+		var del := _flat_button("Tap again to delete" if _armed == String(s["path"]) else "Delete", _on_delete_save.bind(String(s["path"])), 22)
+		del.add_theme_color_override("font_color", BAD)
+		_body.add_child(_pad(del))
+	var all := _flat_button("Tap again to delete all %d saves" % _saves.size() if _armed == "all" else "Delete all saves", _on_delete_save.bind("all"), 24)
+	all.add_theme_color_override("font_color", BAD)
+	_body.add_child(_pad(all))
+
+
+func _on_load(path: String) -> void:
+	AppState.begin_load_game(path)
+	get_tree().change_scene_to_file(GAME_HOME_SCENE)
+
+
+## Two taps: the first arms it.
+func _on_delete_save(path: String) -> void:
+	if _armed != path:
+		_show("load", false)
+		_armed = path
+		_rerender_keep_armed()
+		return
 	var removed := 0
-	var dir: DirAccess = DirAccess.open("user://saves")
-	if dir != null:
-		for entry in dir.get_files():
-			if dir.remove(entry) == OK:
+	for s in _saves:
+		if path == "all" or String(s["path"]) == path:
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(String(s["path"]))) == OK:
 				removed += 1
-	if FileAccess.file_exists("user://country_runtime_state.json"):
+	if path == "all" and FileAccess.file_exists("user://country_runtime_state.json"):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://country_runtime_state.json"))
-	_refresh_saves()
-	_status_label.text = "Deleted %d save files." % removed
+	_saves = _save_manager.list_save_summaries()
+	_saves.sort_custom(func(a, b) -> bool: return int(a.get("modified_unix", 0)) > int(b.get("modified_unix", 0)))
+	_message = "Deleted %d save%s." % [removed, "" if removed == 1 else "s"]
+	_show("load", false)
 
-func _on_continue_button_pressed() -> void:
-	if _save_summaries.is_empty():
+
+func _rerender_keep_armed() -> void:
+	var keep := _armed
+	for c in _body.get_children():
+		c.queue_free()
+	_armed = keep
+	_render_load()
+
+
+# ======================================================================= history
+
+func _render_history_mode() -> void:
+	_title.text = "History Mode"
+	_body.add_child(_pad(_text("Start in another era, with that era's nations, rankings and divisions. Only today's world exists so far; the eras below are planned.", 22, INK_DIM, true)))
+	_body.add_child(_tile("2026-27: Today", "The current IIHF ranking and divisions", _start.bind({"mode": "standard"}), 240.0, 44))
+	for era in [["2010: Vancouver", "Canada's golden goal era"], ["1998: Nagano", "The first Olympics with the best pros"],
+			["1980: Lake Placid", "Amateurs, the Soviet machine and a miracle"], ["1972: Summit Series", "Cold war hockey, Canada vs the USSR"]]:
+		var t := _tile(String(era[0]), "%s   ·   coming later" % String(era[1]), Callable(), 220.0, 40)
+		t.modulate = Color(1, 1, 1, 0.45)
+		_body.add_child(t)
+
+
+# ======================================================================= roster packs
+
+func _render_roster() -> void:
+	_title.text = "Roster"
+	_note()
+	var actions := GridContainer.new()
+	actions.columns = 2
+	actions.add_theme_constant_override("h_separation", 16)
+	actions.add_theme_constant_override("v_separation", 16)
+	actions.add_child(_tile("Browse", "Search rosters and logos other players made", _show.bind("community"), 260.0, 40))
+	actions.add_child(_tile("Paste a Pack", "Install a pack someone sent you (copy its text first)", _on_import_clipboard, 260.0, 40))
+	actions.add_child(_tile("Share Mine", "Pack up the players you made or edited in a save", _show.bind("export"), 260.0, 40))
+	actions.add_child(_tile("Make Players", "Create and edit players inside a career (Players > Create)", _show.bind("load"), 260.0, 40))
+	_body.add_child(actions)
+	_body.add_child(_pad(_text("Installed", 30, ACCENT)))
+	var installed := RosterPack.list_installed()
+	if installed.is_empty():
+		_body.add_child(_pad(_text("Nothing yet. Browse the community or paste a pack.", 22, INK_DIM, true)))
+	for p in installed:
+		var sub := "%s%s   ·   %s" % [("by %s   ·   " % String(p["author"])) if String(p["author"]) != "" else "",
+			"%d players" % int(p["players"]) if String(p["kind"]) == "roster" else "logos", String(p["description"])]
+		_body.add_child(_tile(String(p["name"]), sub, Callable(), 200.0, 36))
+		var remove := _flat_button("Tap again to remove" if _armed == String(p["path"]) else "Remove", _on_remove_pack.bind(String(p["path"])), 22)
+		remove.add_theme_color_override("font_color", BAD)
+		_body.add_child(_pad(remove))
+
+
+func _on_remove_pack(path: String) -> void:
+	if _armed != path:
+		_show("roster", false)
+		_armed = path
+		for c in _body.get_children():
+			c.queue_free()
+		_render_roster()
 		return
-	AppState.begin_load_game(String(_save_summaries[0].get("path", "")))
-	_open_debug_hub()
+	RosterPack.remove(path)
+	_message = "Removed."
+	_show("roster", false)
 
-func _on_new_game_button_pressed() -> void:
-	var save_path: String = _save_manager.create_new_save_path()
-	var stamp: Dictionary = Time.get_datetime_dict_from_system()
-	var save_name: String = "Career %04d-%02d-%02d %02d:%02d:%02d" % [
-		int(stamp.get("year", 2026)),
-		int(stamp.get("month", 1)),
-		int(stamp.get("day", 1)),
-		int(stamp.get("hour", 0)),
-		int(stamp.get("minute", 0)),
-		int(stamp.get("second", 0))
-	]
-	AppState.begin_new_game(save_path, save_name)
-	_open_debug_hub()
 
-func _on_load_button_pressed() -> void:
-	var selected: PackedInt32Array = _save_list.get_selected_items()
-	if selected.is_empty():
-		_status_label.text = "Select a save first."
+func _on_import_clipboard() -> void:
+	var why := RosterPack.install(DisplayServer.clipboard_get())
+	_message = why if why != "" else "Installed! Pick it on the New Career page."
+	_show("roster", false)
+
+
+func _render_export() -> void:
+	_title.text = "Share Mine"
+	_body.add_child(_pad(_text("Pick a save: every player you created or edited in it goes into a pack. It's installed here and copied as text, so you can paste it to a friend (or send it in to the community list).", 22, INK_DIM, true)))
+	for s in _saves:
+		_body.add_child(_tile(String(s.get("save_name", "Career")), "Year %d, month %d" % [int(s.get("year", 2026)), int(s.get("month", 1))],
+			_on_export.bind(String(s["path"]), String(s.get("save_name", "Career"))), 200.0, 36))
+
+
+func _on_export(path: String, save_name: String) -> void:
+	var payload := _save_manager.read_save_file(path)
+	var pack := RosterPack.from_save(payload, "%s players" % save_name, "")
+	if (pack["players"] as Array).is_empty():
+		_message = "No created or edited players in that save yet."
+		_show("roster", false)
 		return
-	var index := int(selected[0])
-	if index < 0 or index >= _save_summaries.size():
+	var text := JSON.stringify(pack)
+	DisplayServer.clipboard_set(text)
+	RosterPack.install(text)
+	_message = "Packed %d players, installed it and copied it. Paste it anywhere to share." % (pack["players"] as Array).size()
+	_show("roster", false)
+
+
+# ======================================================================= community
+
+func _render_community() -> void:
+	_title.text = "Browse"
+	var search := LineEdit.new()
+	search.placeholder_text = "Search rosters and logos"
+	search.text = _community_query
+	search.custom_minimum_size = Vector2(0, 80)
+	search.add_theme_font_size_override("font_size", 28)
+	search.text_changed.connect(_on_community_search)
+	_body.add_child(_pad(search))
+	var kinds := HBoxContainer.new()
+	kinds.add_theme_constant_override("separation", 10)
+	for k in [["all", "All"], ["roster", "Rosters"], ["logos", "Logos"]]:
+		var b := _flat_button(String(k[1]), _on_community_kind.bind(String(k[0])), 26)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_stylebox_override("normal", _box(ACCENT if _community_kind == String(k[0]) else TILE, ACCENT, 2, 10, 10))
+		kinds.add_child(b)
+	_body.add_child(_pad(kinds))
+	_community_list = VBoxContainer.new()
+	_community_list.add_theme_constant_override("separation", 0)
+	_body.add_child(_community_list)
+	if _community.is_empty() and _community_status == "":
+		_community_status = "Loading the community list..."
+		_http.cancel_request()
+		_download_name = ""
+		_http.request(String(AppState.setting("community_url")))
+	_render_community_list()
+
+
+func _on_community_search(text: String) -> void:
+	_community_query = text
+	_render_community_list()
+
+
+func _on_community_kind(kind: String) -> void:
+	_community_kind = kind
+	_show("community", false)
+
+
+func _render_community_list() -> void:
+	if _community_list == null or not is_instance_valid(_community_list):
 		return
-	AppState.begin_load_game(String(_save_summaries[index].get("path", "")))
-	_open_debug_hub()
+	for c in _community_list.get_children():
+		c.queue_free()
+	if _community_status != "":
+		_community_list.add_child(_pad(_text(_community_status, 22, ACCENT, true)))
+	var q := _community_query.strip_edges().to_lower()
+	for entry in _community:
+		var kind := String(entry.get("kind", "roster"))
+		if _community_kind != "all" and kind != _community_kind:
+			continue
+		var hay := ("%s %s %s" % [String(entry.get("name", "")), String(entry.get("author", "")), String(entry.get("description", ""))]).to_lower()
+		if q != "" and not hay.contains(q):
+			continue
+		var sub := "%s   ·   %s%s" % ["Roster" if kind == "roster" else "Logos", ("by %s   ·   " % String(entry["author"])) if String(entry.get("author", "")) != "" else "",
+			String(entry.get("description", ""))]
+		_community_list.add_child(_tile(String(entry.get("name", "Pack")), sub + "\nTap to download", _on_download.bind(entry), 220.0, 36))
 
-func _on_save_list_item_selected(index: int) -> void:
-	_render_save_detail(index)
 
-## Quick match test: two generated teams, no world or save.
-func _on_match_test_button_pressed() -> void:
-	get_tree().change_scene_to_file(MATCH_TEST_SCENE)
+func _on_download(entry: Dictionary) -> void:
+	_http.cancel_request()
+	_download_name = String(entry.get("name", "pack"))
+	_community_status = "Downloading %s..." % _download_name
+	_render_community_list()
+	_http.request(String(entry.get("url", "")))
+
+
+func _on_http_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var text := body.get_string_from_utf8()
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+		_community_status = "Couldn't reach the community list (error %d). Check your connection, or the address in Settings (the repository has to be public)." % code \
+			if _download_name == "" else "Couldn't download %s (error %d)." % [_download_name, code]
+		_render_community_list()
+		return
+	if _download_name == "":
+		var parsed = JSON.parse_string(text)
+		_community = (parsed.get("packs", []) as Array) if parsed is Dictionary else []
+		_community_status = "" if not _community.is_empty() else "The community list is empty so far."
+	else:
+		var why := RosterPack.install(text)
+		_community_status = why if why != "" else "Installed %s. Pick it on the New Career page." % _download_name
+		_download_name = ""
+	_render_community_list()
+
+
+# ======================================================================= settings, community, notes
+
+func _render_settings() -> void:
+	_title.text = "Settings"
+	_note()
+	_body.add_child(_pad(_text("Text and button size", 28, INK)))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var ui_scale := float(AppState.setting("ui_scale"))
+	var minus := _flat_button("-", _on_scale.bind(-0.1), 40)
+	minus.custom_minimum_size = Vector2(110, 90)
+	row.add_child(minus)
+	var value := _text("%d%%" % int(round(ui_scale * 100.0)), 36, ACCENT)
+	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(value)
+	var plus := _flat_button("+", _on_scale.bind(0.1), 40)
+	plus.custom_minimum_size = Vector2(110, 90)
+	row.add_child(plus)
+	_body.add_child(_pad(row))
+	_body.add_child(_pad(_text("Community list address (an index.json of roster packs)", 28, INK, true)))
+	var url := LineEdit.new()
+	url.text = String(AppState.setting("community_url"))
+	url.custom_minimum_size = Vector2(0, 80)
+	url.add_theme_font_size_override("font_size", 20)
+	_body.add_child(_pad(url))
+	var save := _flat_button("Save address", _on_save_url.bind(url), 26)
+	_body.add_child(_pad(save))
+	var reset := _flat_button("Back to the default address", _on_reset_url, 22)
+	_body.add_child(_pad(reset))
+
+
+func _on_scale(step: float) -> void:
+	AppState.settings["ui_scale"] = clampf(snappedf(float(AppState.setting("ui_scale")) + step, 0.1), 0.8, 1.4)
+	AppState.save_settings()
+	_show("settings", false)
+
+
+func _on_save_url(edit: LineEdit) -> void:
+	AppState.settings["community_url"] = edit.text.strip_edges()
+	AppState.save_settings()
+	_community = []
+	_community_status = ""
+	_message = "Saved."
+	_show("settings", false)
+
+
+func _on_reset_url() -> void:
+	AppState.settings.erase("community_url")
+	AppState.save_settings()
+	_community = []
+	_community_status = ""
+	_message = "Back to the default."
+	_show("settings", false)
+
+
+func _render_feedback() -> void:
+	_title.text = "Community"
+	_body.add_child(_tile("Report a Bug", "Something broke? Tell us what happened", _open_url.bind(REPO_URL + "/issues/new"), 240.0, 44))
+	_body.add_child(_tile("Ideas", "See what's planned and suggest more", _open_url.bind(REPO_URL + "/blob/main/ROADMAP.md"), 240.0, 44))
+	_body.add_child(_tile("Shared Rosters", "The community pack list, and how to add yours", _open_url.bind(REPO_URL + "/tree/main/community"), 240.0, 44))
+	_body.add_child(_tile("The Project", "Code, patch notes and every version", _open_url.bind(REPO_URL), 240.0, 44))
+
+
+func _open_url(url: String) -> void:
+	OS.shell_open(url)
+
+
+func _render_notes() -> void:
+	_title.text = "Patch Notes"
+	var text := "No patch notes found."
+	if FileAccess.file_exists("res://CHANGELOG.md"):
+		text = FileAccess.get_file_as_string("res://CHANGELOG.md")
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.add_theme_font_size_override("normal_font_size", 22)
+	label.add_theme_font_size_override("bold_font_size", 28)
+	label.add_theme_color_override("default_color", INK)
+	var lines: Array = []
+	for line in text.split("\n"):
+		var l := String(line)
+		if l.begins_with("# "):
+			continue
+		if l.begins_with("## "):
+			lines.append("\n[b][color=#%s]%s[/color][/b]" % [ACCENT.to_html(false), l.substr(3)])
+		else:
+			lines.append(l.replace("**", ""))
+	label.text = "\n".join(PackedStringArray(lines))
+	_body.add_child(_pad(label))
+
+
+# ======================================================================= widgets
+
+## A big menu tile: rink lines behind, title, accent bar, subtitle. Tapping it (not
+## dragging) runs callback; an empty Callable makes it a plain card.
+func _tile(title: String, subtitle: String, callback: Callable, height: float, title_size: int) -> Control:
+	var tile := Tile.new()
+	tile.callback = callback
+	tile.custom_minimum_size = Vector2(0, height)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.add_theme_stylebox_override("panel", _box(TILE, TILE, 0, 0, 0))
+	var lines := RinkLines.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(lines)
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + String(side), 24)
+	tile.add_child(margin)
+	var stack := VBoxContainer.new()
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.alignment = BoxContainer.ALIGNMENT_END
+	stack.add_theme_constant_override("separation", 14)
+	margin.add_child(stack)
+	var t := _text(title, title_size, INK, true)
+	t.add_theme_constant_override("outline_size", 2)
+	t.add_theme_color_override("font_outline_color", INK)
+	stack.add_child(t)
+	var accent := ColorRect.new()
+	accent.color = ACCENT
+	accent.custom_minimum_size = Vector2(150, 16)
+	accent.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(accent)
+	if subtitle != "":
+		stack.add_child(_text(subtitle, 26, INK, true))
+	var outer := MarginContainer.new()
+	outer.add_theme_constant_override("margin_bottom", 16)
+	outer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	outer.add_child(tile)
+	return outer
+
+
+func _text(text: String, font_size: int, color: Color, wrapped: bool = false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if wrapped:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _pad(node: Control) -> Control:
+	var m := MarginContainer.new()
+	for side in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + String(side), 20)
+	m.add_theme_constant_override("margin_bottom", 14)
+	m.add_child(node)
+	return m
+
+
+func _flat_button(text: String, callback: Callable, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 76)
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_color_override("font_color", INK)
+	b.add_theme_stylebox_override("normal", _box(TILE, TILE, 0, 10, 12))
+	b.add_theme_stylebox_override("hover", _box(TILE.lightened(0.08), ACCENT, 1, 10, 12))
+	b.add_theme_stylebox_override("pressed", _box(ACCENT.darkened(0.3), ACCENT, 1, 10, 12))
+	b.pressed.connect(callback)
+	return b
+
+
+func _box(fill: Color, border: Color, width: int, radius: int, padding: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = padding
+	s.content_margin_right = padding
+	s.content_margin_top = padding
+	s.content_margin_bottom = padding
+	return s
+
+
+## A tile that reacts to a tap, not to a drag (so scrolling never opens anything).
+class Tile extends PanelContainer:
+	var callback: Callable
+	var _down := Vector2.ZERO
+	var _pressing := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+
+	func _gui_input(event: InputEvent) -> void:
+		if not callback.is_valid():
+			return
+		if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+			var e := event as InputEventMouseButton
+			if e.pressed:
+				_down = e.position
+				_pressing = true
+				modulate = Color(1.15, 1.15, 1.15)
+			else:
+				modulate = Color(1, 1, 1)
+				if _pressing and e.position.distance_to(_down) < 18.0:
+					_pressing = false
+					callback.call()
+				_pressing = false
+		elif event is InputEventMouseMotion and _pressing and (event as InputEventMouseMotion).position.distance_to(_down) >= 18.0:
+			_pressing = false
+			modulate = Color(1, 1, 1)
+
+
+## Faint rink markings behind a tile: a faceoff circle, a dot and a few lines.
+class RinkLines extends Control:
+	func _init() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var c := Color(1, 1, 1, 0.06)
+		var w := size.x
+		var h := size.y
+		var r := minf(w, h) * 0.32
+		var center := Vector2(w * 0.62, h * 0.55)
+		draw_arc(center, r, 0.0, TAU, 64, c, 4.0)
+		draw_circle(center, 10.0, c)
+		draw_line(Vector2(0, h * 0.22), Vector2(w, h * 0.22), c, 4.0)
+		draw_line(Vector2(w * 0.25, 0), Vector2(w * 0.38, h * 0.22), c, 3.0)
+		draw_line(center + Vector2(-r * 0.25, -r * 0.12), center + Vector2(-r * 0.6, -r * 0.12), c, 3.0)
+		draw_line(center + Vector2(r * 0.25, r * 0.12), center + Vector2(r * 0.6, r * 0.12), c, 3.0)
+
+
+## Our crest: a shield in navy and orange with HNM on it.
+class Crest extends Control:
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_RESIZED:
+			queue_redraw()
+
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var shield := PackedVector2Array([Vector2(w * 0.1, h * 0.12), Vector2(w * 0.5, 0), Vector2(w * 0.9, h * 0.12),
+			Vector2(w * 0.86, h * 0.62), Vector2(w * 0.5, h), Vector2(w * 0.14, h * 0.62)])
+		draw_colored_polygon(shield, Color("e0943f"))
+		var inner := PackedVector2Array()
+		var mid := Vector2(w * 0.5, h * 0.5)
+		for pt in shield:
+			inner.append(mid + (pt - mid) * 0.84)
+		draw_colored_polygon(inner, Color("10263f"))
+		var font := ThemeDB.fallback_font
+		var fs := int(h * 0.3)
+		var text_size := font.get_string_size("HNM", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		draw_string(font, Vector2((w - text_size.x) * 0.5, h * 0.55), "HNM", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("f2f3ee"))
+		draw_line(Vector2(w * 0.28, h * 0.66), Vector2(w * 0.72, h * 0.66), Color("e0943f"), 4.0)
