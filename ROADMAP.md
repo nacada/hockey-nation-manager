@@ -38,5 +38,6 @@ Design rules that stay fixed are at the bottom.
 - No hidden potential: skill comes from camps, leagues, age and personality.
 - Tournament games are watch-only: no in-game coaching actions.
 - No firing: board confidence only moves money.
+- Homeland first: a nation always gets its own-national coach when it asks, and never loses him.
 - Real leagues never expand; founded leagues can.
 - Static, real-world starting ranking and divisions so the nation sets the difficulty.

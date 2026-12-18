@@ -13,6 +13,9 @@ extends RefCounted
 ##
 ## The market opens in July: contracts run out, AI nations hire the best coach they can
 ## afford, rich nations sometimes poach a coach from a smaller one (who gets compensation).
+##
+## Homeland first: a coach always says yes to coaching his own nation (at a salary it can
+## afford, with no compensation owed), is never poached from it, and always re-signs there.
 
 const STYLES := {
 	"Two-way": {"off": 0.01, "def": 0.01, "fights": 1.0, "dev": 0.0, "text": "Balanced at both ends."},
@@ -51,6 +54,7 @@ static func asking_salary(c: Dictionary) -> float:
 static func seed(world: Dictionary, country_database, rng: RandomNumberGenerator) -> void:
 	var d := data(world)
 	if not (d["list"] as Array).is_empty():
+		ensure_natives(world, country_database, rng)
 		return
 	var strong: Array = []
 	for n in country_database.list_countries_by_current_rank():
@@ -68,6 +72,24 @@ static func seed(world: Dictionary, country_database, rng: RandomNumberGenerator
 		var coach := _make(d, rng, String(strong[rng.randi_range(0, mini(19, strong.size() - 1))]), rng.randf_range(0.2, 0.8))
 		coach["years"] = 0
 		d["list"].append(coach)
+	ensure_natives(world, country_database, rng)
+
+
+## Every nation has at least one coach of its own nationality somewhere (a free agent if
+## need be), so it can always bring one home.
+static func ensure_natives(world: Dictionary, country_database, rng: RandomNumberGenerator) -> void:
+	var d := data(world)
+	var have := {}
+	for c in d["list"]:
+		have[String(c["nation"])] = true
+	for n in country_database.list_countries():
+		var nation := String(n)
+		if have.has(nation):
+			continue
+		var level := float(country_database.get_country_ref(nation).get("hockey_strength", 0.05))
+		var coach := _make(d, rng, nation, level)
+		coach["years"] = 0
+		(d["list"] as Array).append(coach)
 
 
 ## Coaches mostly come from home, sometimes from the big hockey nations.
@@ -150,6 +172,8 @@ static func hire(world: Dictionary, nation: String, coach_id: int, years: int) -
 	var c := find(world, coach_id)
 	if c.is_empty():
 		return "That coach is gone."
+	if String(c["nation"]) == nation:
+		return _come_home(world, nation, c, years)
 	var salary := offer_salary(c, nation)
 	var fed := Federation.data(world)
 	var cost := compensation(c, nation)
@@ -171,7 +195,32 @@ static func hire(world: Dictionary, nation: String, coach_id: int, years: int) -
 	return ""
 
 
+## A coach coming home: always yes, no compensation, a salary the federation can pay.
+static func _come_home(world: Dictionary, nation: String, c: Dictionary, years: int) -> String:
+	var fed := Federation.data(world)
+	var current := coach_of(world, nation)
+	if not current.is_empty() and int(current["id"]) != int(c["id"]):
+		Federation.spend(world, "Coach payoff", minf(release_cost(current), maxf(0.0, float(fed["balance"]))))
+		current["employer"] = ""
+		current["years"] = 0
+	c["employer"] = nation
+	c["salary"] = home_salary(c, Federation.budget_of(fed))
+	c["years"] = clampi(years, 1, 5)
+	return ""
+
+
+## What a coach takes to coach his own nation: his asking price, or what it can afford.
+static func home_salary(c: Dictionary, budget: float) -> float:
+	return snappedf(minf(asking_salary(c), maxf(0.005, budget * 0.15)), 0.005)
+
+
+static func is_home(c: Dictionary) -> bool:
+	return String(c["nation"]) != "" and String(c["nation"]) == String(c["employer"])
+
+
 static func offer_salary(c: Dictionary, nation: String) -> float:
+	if String(c["nation"]) == nation:
+		return asking_salary(c)
 	var ask := asking_salary(c)
 	if String(c["employer"]) != "" and String(c["employer"]) != nation:
 		return snappedf(maxf(ask, float(c["salary"])) * 1.15, 0.01)
@@ -179,7 +228,7 @@ static func offer_salary(c: Dictionary, nation: String) -> float:
 
 
 static func compensation(c: Dictionary, nation: String) -> float:
-	if String(c["employer"]) == "" or String(c["employer"]) == nation:
+	if String(c["employer"]) == "" or String(c["employer"]) == nation or String(c["nation"]) == nation:
 		return 0.0
 	return snappedf(float(c["salary"]) * float(c["years"]) * 0.75, 0.01)
 
@@ -222,7 +271,7 @@ static func monthly(world: Dictionary, country_database, rng: RandomNumberGenera
 	var mine := coach_of(world, managed)
 	if not mine.is_empty():
 		Federation.spend(world, "Coach salary", float(mine["salary"]) / 12.0)
-	if month == 5 and not mine.is_empty() and int(mine["years"]) <= 1:
+	if month == 5 and not mine.is_empty() and int(mine["years"]) <= 1 and not is_home(mine):
 		news.append("Coach %s's contract runs out in July. Extend it on the Staff page or he leaves." % full_name(mine))
 	if month != MARKET_MONTH:
 		return news
@@ -235,6 +284,12 @@ static func monthly(world: Dictionary, country_database, rng: RandomNumberGenera
 		if int(c["years"]) > 0:
 			continue
 		var nation := String(c["employer"])
+		if is_home(c) and int(c["age"]) < 70:
+			# Home coaches always stay.
+			c["years"] = rng.randi_range(2, 4)
+			if nation == managed:
+				news.append("Coach %s re-signed with his home nation for %d more years." % [full_name(c), int(c["years"])])
+			continue
 		if nation == managed:
 			news.append("Coach %s's contract ran out; he leaves. Hire a new one on the Staff page." % full_name(c))
 			c["employer"] = ""
@@ -263,6 +318,7 @@ static func monthly(world: Dictionary, country_database, rng: RandomNumberGenera
 		coach["years"] = 0
 		coach["age"] = rng.randi_range(36, 50)
 		(d["list"] as Array).append(coach)
+	ensure_natives(world, country_database, rng)
 	# Poaching: a richer nation takes a clearly better coach from a poorer one.
 	for nation in strong.slice(0, mini(30, strong.size())):
 		if nation == managed:
@@ -272,7 +328,7 @@ static func monthly(world: Dictionary, country_database, rng: RandomNumberGenera
 		var budget := _budget(country_database, nation)
 		for c in d["list"]:
 			var from := String(c["employer"])
-			if from == "" or from == nation or _budget(country_database, from) >= budget:
+			if from == "" or from == nation or is_home(c) or _budget(country_database, from) >= budget:
 				continue
 			if overall(c) < own_rating + 12 or asking_salary(c) * 1.15 > budget * 0.25 or rng.randf() > 0.35:
 				continue
@@ -287,6 +343,32 @@ static func monthly(world: Dictionary, country_database, rng: RandomNumberGenera
 			c["employer"] = nation
 			c["years"] = rng.randi_range(2, 4)
 			break
+	# Homeland first: an AI nation takes back its best own-national coach who's free
+	# (or coaching abroad) if he's about as good as its current one.
+	for nation in strong:
+		if nation == managed:
+			continue
+		var own := coach_of(world, nation)
+		if not own.is_empty() and is_home(own):
+			continue
+		var native := {}
+		for c in d["list"]:
+			if String(c["nation"]) == nation and String(c["employer"]) != nation and int(c["age"]) < 70 \
+					and (native.is_empty() or overall(c) > overall(native)):
+				native = c
+		if native.is_empty() or (not own.is_empty() and overall(native) < overall(own) - 5):
+			continue
+		var left := String(native["employer"])
+		if left == managed:
+			var paid := snappedf(float(native["salary"]) * float(native["years"]) * 0.75, 0.01)
+			Federation.earn(world, "Coach compensation", paid)
+			news.append("Coach %s goes home to coach %s. They pay you $%.2fM." % [full_name(native), nation, paid])
+		if not own.is_empty():
+			own["employer"] = ""
+			own["years"] = 0
+		native["employer"] = nation
+		native["salary"] = home_salary(native, _budget(country_database, nation))
+		native["years"] = rng.randi_range(2, 4)
 	# AI nations without a coach hire the best free agent they can afford.
 	for nation in strong:
 		if nation == managed or not coach_of(world, nation).is_empty():

@@ -4,6 +4,14 @@ Newest first. Every pushed build adds an entry here and bumps `config/version` i
 `project.godot` (shown on the main menu). Builds are tested on the phone (Godot Android
 editor); "untested" means it passed static checks only.
 
+## v17 (2026-12-18)
+- **Homeland coaches.** A coach always says yes to coaching his own nation: no extra salary, no
+  compensation, and a salary the federation can afford (at most 15% of its budget). Once home, nobody
+  can poach him and he always re-signs. AI nations bring their best own-national coach home in July
+  if he's about as good as their current one (you get compensation if he was coaching you).
+- Every nation now has at least one coach of its own nationality somewhere, so it can always ask.
+- Staff page: a "From <your nation>" list at the top shows every coach from your country.
+
 ## v16 (2026-12-18)
 - **Head coaches.** Every federation has a national team head coach with a style (Two-way,
   Defensive, Run and gun, Grinder, Developer) and ratings for tactics, motivation and development.

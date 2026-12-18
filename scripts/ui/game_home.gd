@@ -1732,8 +1732,9 @@ func _render_staff() -> void:
 		card.add_child(_label("Nobody. Hire someone below.", 16, BAD))
 	else:
 		_coach_block(mine, card)
-		card.add_child(_label("Rated %d   ·   %d year%s left at $%.2fM a year" % [Coaches.overall(mine), int(mine["years"]),
-			"" if int(mine["years"]) == 1 else "s", float(mine["salary"])], 15, INK, true))
+		card.add_child(_label("Rated %d   ·   %d year%s left at $%.2fM a year%s" % [Coaches.overall(mine), int(mine["years"]),
+			"" if int(mine["years"]) == 1 else "s", float(mine["salary"]),
+			"   ·   home coach: can't be poached, always re-signs" if Coaches.is_home(mine) else ""], 15, INK, true))
 		var actions := HBoxContainer.new()
 		actions.add_theme_constant_override("separation", 8)
 		for entry in [["Extend 2 years", _on_coach_extend], ["Release ($%.2fM)" % Coaches.release_cost(mine), _on_coach_release]]:
@@ -1747,11 +1748,29 @@ func _render_staff() -> void:
 
 	var free: Array = []
 	var employed: Array = []
+	var natives: Array = []
 	for c in Coaches.data(_world)["list"]:
-		if String(c["employer"]) == "":
+		if String(c["employer"]) == _nation:
+			continue
+		if String(c["nation"]) == _nation:
+			natives.append(c)
+		elif String(c["employer"]) == "":
 			free.append(c)
-		elif String(c["employer"]) != _nation:
+		else:
 			employed.append(c)
+	natives.sort_custom(func(a, b) -> bool: return Coaches.overall(a) > Coaches.overall(b))
+	if not natives.is_empty():
+		var home := _card("From %s (always say yes)" % _nation)
+		home.add_child(_label("Coaches from your own nation come home whenever you ask, at a salary you can afford, with nothing owed to anyone. Once home, nobody can poach them and they always re-sign.", 14, INK_DIM, true))
+		for c in natives:
+			var where := "free agent" if String(c["employer"]) == "" else "coaching %s" % String(c["employer"])
+			var b := _button("%s   ·   %s   ·   rated %d   ·   %s\nT %d  M %d  D %d   ·   $%.3fM a year" % [Coaches.full_name(c), String(c["style"]),
+				Coaches.overall(c), where, int(c["tactics"]), int(c["motivation"]), int(c["development"]),
+				Coaches.home_salary(c, Federation.budget_of(fed))], _on_coach_hire.bind(int(c["id"])), 14)
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = Vector2(0, 72)
+			home.add_child(b)
+		_body.add_child(home.get_parent().get_parent())
 	free.sort_custom(func(a, b) -> bool: return Coaches.overall(a) > Coaches.overall(b))
 	employed.sort_custom(func(a, b) -> bool: return Coaches.overall(a) > Coaches.overall(b))
 	for group in [["Free agents", free.slice(0, mini(15, free.size()))], ["Coaching other nations", employed.slice(0, mini(15, employed.size()))]]:
