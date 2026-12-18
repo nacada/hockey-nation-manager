@@ -1,0 +1,48 @@
+# Patch notes
+
+Newest first. Every pushed build adds an entry here and bumps `config/version` in
+`project.godot` (shown on the main menu). Builds are tested on the phone (Godot Android
+editor); "untested" means it passed static checks only.
+
+## v15 (2026-12-15)
+- Player chemistry: each player card shows his 5 best partners with a 0-100 bar. It comes from
+  games played together (club this season, past seasons x0.7 per season since, national team x1.5),
+  plus +25 for the same minor hockey club when born within a year of each other (+8 otherwise).
+  It rises with games together and fades with time apart.
+- National team games together are now counted per game (`player.intl_mates`, saved).
+- Lines page chemistry uses the same score.
+
+## v14 (2026-12-15)
+- National team lines: pick 4 forward lines, 3 pairs, starter and backup goalie. Tap a spot, then
+  a player; shows each candidate's fit. Lines with full chemistry play up to 5% better at both ends.
+- Your nation plays its own lower-division round robin and Olympic qualification group, game by
+  game; the result decides promotion, relegation and Olympic entry.
+- Rivalries: every pair of nations goes from Amicable to Heated. Raised by meetings, close games,
+  OT, knockout and medal games, upsets and fights; cooled by blowouts and 10% a year.
+  About 30 real rivalries start hot. Heated games have up to 2x the fights.
+- New World tab: your top rivalries, searchable world ranking, nation profiles with rivalry bar,
+  head-to-head and moments. "Scout" button for your next tournament opponent.
+
+## v13 (2026-12-15)
+- Fix: `tournament_database.gd` line 69 type inference error that stopped the project loading.
+
+## v12 (2026-12-15)
+- Version number in the zip name, project name, main menu and nation picker.
+- Static start: real 2026-27 IIHF placements for the Worlds, World Juniors and U18 Worlds
+  (`data/tournament_seeds.json`); Russia reinstated to the Top Division, Belarus to Division I A.
+- The starting ranking counts as the three previous Worlds, so it fades over 4 years.
+- Nation picker: all 201 nations, search bar, sort by ranking (default) or difficulty tier
+  (Contender, Established, Climber, Underdog, Fledgling, Blank Slate).
+
+## Before v12 (unversioned builds, December 2026)
+- Every country in the world (201 nations) with population, GDP, region, IIHF status;
+  pyramids for every tournament down to the last nation (divisions of 6).
+- World ranking from place points; Olympics: top 8 plus 4 qualification group winners (ranks 9-24).
+- Pro, junior and regional leagues; Champions Cups; city team caps; real leagues never expand.
+- History book: records, leaders, awards, all-stars, Hall of Fame (Legends tab).
+- Persistent rosters and the July market: contracts, junior draft, free agency, imports.
+- Nationality: heritage, naturalization after 4 seasons, national team choice and lock.
+- Morale and team chemistry; fighter traits and badges; fights in the quick sim.
+- Monthly trait (5%) and badge rolls; camps run on Continue.
+- Hockey towns, rinks and arenas; height, weight, hometown, youth club.
+- Phone UI: portrait layout, bottom nav, touch scrolling, condensed player cards.

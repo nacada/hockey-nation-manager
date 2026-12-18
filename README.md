@@ -16,4 +16,5 @@ the build number (also in `project.godot` under `config/version`).
 - `data/`: countries, cities, tournament seeds and other tables
 
 ## Builds
-Each build bumps `config/version` and is tagged `vNN` in git.
+Each build bumps `config/version` (shown on the main menu). See `CHANGELOG.md` for patch notes
+and `ROADMAP.md` for what's next.
