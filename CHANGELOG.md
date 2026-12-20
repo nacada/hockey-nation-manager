@@ -22,17 +22,18 @@ editor); "untested" means it passed static checks only.
   career's first year runs to the first 7 p.m. at least 3 hours away. The world keeps playing while
   the app is closed and catches up when you come back, with full store income for the time away.
   Menu has a testing clock (a month a minute); turning it off puts you back on the 7 p.m. schedule.
-- **Your classes.** Each night's class of 15-year-olds gets better with talent: +1.5 quality per
-  doubling past 200, up to +15. Talent from clicks lasts one day and resets at 7 p.m. Store
-  buildings add the same talent to every day's class for as long as you own them (Backyard Rink 2,
-  Stick & Tape 5, Minor Club 15, Skating Coach 40, Resurfacer 80, Junior Team 200, Academy 500,
-  Arena 1,000, Pro League 2,500, Training Centre 6,000, TV Deal 12,000, World Cup Host 30,000),
-  and each building upgrade doubles it, so that part stacks up. Your nation's size (store income)
-  also brings a bigger, slightly better class. The header shows tonight's talent: clicks + store.
+- **Your classes: talent is daily.** Money and buildings stay. Talent builds up through the day and
+  resets at 7 p.m., when it goes into the new class of 15-year-olds: +1.5 quality per x10 of the
+  day's talent past 1,000, up to +15 (at 10 trillion, a long-career goal). Every building makes
+  talent each second (Backyard Rink 0.2/s up to World Cup Host 3,000/s), even while the app is
+  closed, and each building upgrade doubles its talent as well as its money. Each click adds talent
+  too: its base (doubled by coaching upgrades) plus half a second of your store's talent. Your
+  nation's size also brings a bigger, slightly better class. Under the puck: tonight's bonus, the
+  day's talent so far and talent per second.
 - **Recruits.** While you're on the screen, a player pops up on the puck now and then (portrait,
   name, nation, position, rating) for 9 seconds: tap him to recruit him. Mostly ordinary players,
   sometimes good ones, now and then a star. He drops straight into an open lineup spot in his position.
-- **Squad tab: lineup builder.** Build 4 forward lines, 3 defence pairs and 2 goalies from the players
+- **Squad tab: lineup builder.** Recruits and your lineup stay (they age up with the world). Build 4 forward lines, 3 defence pairs and 2 goalies from the players
   you've collected: tap a slot and pick (players out of position count for less; picking someone
   already in the lineup swaps them), or Auto-fill best. The lineup multiplies your income: +2% per
   point of lineup rating (a full 70-rated lineup is about x2.4), plus up to 20% more for chemistry

@@ -542,6 +542,8 @@ func _process(delta: float) -> void:
 		var rate := PuckEconomy.cps(_ck, now) if dt < 5.0 else PuckEconomy.base_cps(_ck)
 		PuckEconomy.earn(_ck, rate * dt)
 	_ck["last_tick"] = now
+	# Talent a second from the store, up to tonight's turn (the turn itself resets it).
+	PuckEconomy.accrue_talent(_ck, minf(now, PuckEconomy.month_end_time(_ck, int(_ck.get("months_done", 0)) + 12 - int(_world.get("month", 1)))))
 	_process_golden(delta, now)
 	_process_recruit(delta)
 	_ui_timer += delta
@@ -601,7 +603,9 @@ func _play_one_month() -> void:
 	var when := "%s %d" % [MONTH_SHORT[month], year]
 	var ideal := ""
 	if month == 12:
-		# The year turns: the class is shaped by the puck of the day it's born on and by this year's clicks.
+		# The year turns: the class is shaped by the puck of the day it's born on and by the day's talent
+		# (store talent up to this turn, even if you were away).
+		PuckEconomy.accrue_talent(_ck, PuckEconomy.month_end_time(_ck, index))
 		ideal = PuckEconomy.puck_of_day(PuckEconomy.month_end_time(_ck, index))
 		_ck["intake"] = {"ideal": ideal, "quality": PuckEconomy.intake_quality(_ck), "count_mult": PuckEconomy.intake_count_mult(_ck)}
 	var rep: Dictionary = _cycle.advance_world_month(_world, _pool, _countries, _seeder)
@@ -626,9 +630,9 @@ func _play_one_month() -> void:
 			year + 1, kids.size(), String(intake.get("ideal", ideal)), bonus, best])
 		var classes: Array = _ck.get("classes", [])
 		classes.append({"year": year + 1, "ideal": String(intake.get("ideal", ideal)), "bonus": snappedf(bonus, 0.1),
-			"size": kids.size(), "talent": int(PuckEconomy.class_talent(_ck))})
+			"size": kids.size(), "talent": int(float(_ck.get("talent", 0.0)))})
 		_ck["classes"] = classes
-		# Click talent lasts a day; the store's daily talent comes back tomorrow.
+		# Talent is daily: a new day starts from zero.
 		_ck["talent"] = 0.0
 		_ck.erase("intake")
 
@@ -720,9 +724,8 @@ func _refresh_live() -> void:
 	var turn_at := PuckEconomy.month_end_time(_ck, done + 12 - int(_world.get("month", 1)))
 	_next_label.text = "Next month in %s   ·   Tournament night in %s (%s)%s" % [PuckEconomy.duration_text(next_at - now),
 		PuckEconomy.duration_text(turn_at - now), PuckEconomy.clock_text(turn_at), "   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
-	_class_label.text = "Tonight's class: +%.1f quality   ·   talent %s (clicks %s + store %s)" % [PuckEconomy.intake_quality(_ck),
-		PuckEconomy.number_text(PuckEconomy.class_talent(_ck)), PuckEconomy.number_text(float(_ck.get("talent", 0.0))),
-		PuckEconomy.number_text(PuckEconomy.building_talent(_ck))]
+	_class_label.text = "Tonight's class: +%.1f quality   ·   %s talent today (+%s/s)" % [PuckEconomy.intake_quality(_ck),
+		PuckEconomy.number_text(float(_ck.get("talent", 0.0))), PuckEconomy.number_text(PuckEconomy.talent_rate(_ck))]
 	var level := PuckEconomy.nation_level(_ck)
 	_puck.rain_rate = level * 1.2
 	_puck.ice_level = level / 12.0
@@ -774,7 +777,7 @@ func _refresh_store_live() -> void:
 		b.visible = known or shown_locked <= 2
 		var title := String(def["name"]) if known else "???"
 		var boost := pow(2.0, float(PuckEconomy.tier(_ck, String(def["id"]))))
-		b.text = "%s%s\n%s\n+%s/s  ·  +%s talent a day, each" % [title, ("   x%d" % n) if n > 1 else "", PuckEconomy.money_text(cost),
+		b.text = "%s%s\n%s\n+%s/s  ·  +%s talent/s, each" % [title, ("   x%d" % n) if n > 1 else "", PuckEconomy.money_text(cost),
 			PuckEconomy.number_text(float(def["cps"]) * boost), PuckEconomy.number_text(float(def["talent"]) * boost)]
 		b.icon = PuckArt.icon(String(def["icon"])) if known else null
 		(entry["count"] as Label).text = str(count) if count > 0 else ""
@@ -912,7 +915,7 @@ func _render_team() -> void:
 	var players: Array = []
 	if _team_group == "class":
 		players = _class_players()
-		_body.add_child(_label("Your newest 15-year-olds. Today's clicks, your store's daily talent and your nation's size make tonight's class better; the puck of the day shapes it.", 17, INK_DIM, true))
+		_body.add_child(_label("Your newest 15-year-olds. The day's talent (store and clicks) and your nation's size make tonight's class better; the puck of the day shapes it.", 17, INK_DIM, true))
 	else:
 		var max_age := 20 if _team_group == "u20" else (18 if _team_group == "u18" else 99)
 		for p in _pool:
@@ -1320,7 +1323,7 @@ func _merge_quick_save() -> void:
 	if float(quick.get("saved_at", 0.0)) <= float(_ck.get("saved_at", 0.0)):
 		return
 	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "fast_anchor",
-			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult"]:
+			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult", "talent_until"]:
 		if quick.has(key):
 			_ck[key] = quick[key]
 

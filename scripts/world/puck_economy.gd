@@ -3,10 +3,9 @@ extends RefCounted
 ## Puck Clicker: the economy behind the big puck. Everything lives in one dictionary,
 ## world_state["clicker"], so it saves with the world.
 ##
-## - Clicking the puck makes money and talent. Click talent lasts one day (one game year):
-##   it goes into that day's class of 15-year-olds, then resets.
-## - Store buildings make money every second and add the same talent to every day's class
-##   for as long as you own them (their upgrades double it too), so that part stacks up.
+## - Money and buildings stay. Talent is daily: buildings make talent every second and clicks
+##   add more; at 7 p.m. the day's talent goes into the new class of 15-year-olds and resets.
+##   The class bonus grows +1.5 per x10 of the day's talent, up to +15.
 ## - Store buildings make money every second, without limit (each one costs 15% more).
 ##   Your nation's income level also brings a bigger, slightly better class.
 ## - Upgrades double a building's output, power up clicks or talent; there's always a next one.
@@ -36,20 +35,20 @@ const RECRUIT_MIN_WAIT := 35.0
 const RECRUIT_MAX_WAIT := 90.0
 const RECRUIT_LIFE := 9.0
 
-## id, name, base cost, money per second, talent added to every day's class, icon, blurb.
+## id, name, base cost, money per second, talent per second, icon, blurb.
 const BUILDINGS := [
-	{"id": "backyard", "name": "Backyard Rink", "cost": 15.0, "cps": 0.1, "talent": 2.0, "icon": "backyard", "blurb": "Dad floods the yard every winter."},
-	{"id": "tape", "name": "Stick & Tape Shop", "cost": 100.0, "cps": 1.0, "talent": 5.0, "icon": "tape", "blurb": "Black tape, white tape, and a lot of advice."},
-	{"id": "minor", "name": "Minor Hockey Club", "cost": 1100.0, "cps": 8.0, "talent": 15.0, "icon": "minor", "blurb": "6 a.m. practices and parents with coffee."},
-	{"id": "coach", "name": "Skating Coach", "cost": 12000.0, "cps": 47.0, "talent": 40.0, "icon": "coach", "blurb": "Edges. Edges. Edges."},
-	{"id": "resurfacer", "name": "Ice Resurfacer", "cost": 130000.0, "cps": 260.0, "talent": 80.0, "icon": "resurfacer", "blurb": "Fresh sheet between every session."},
-	{"id": "junior", "name": "Junior Team", "cost": 1.4e6, "cps": 1400.0, "talent": 200.0, "icon": "junior", "blurb": "Billets, bus trips and a packed barn."},
-	{"id": "academy", "name": "Hockey Academy", "cost": 2.0e7, "cps": 7800.0, "talent": 500.0, "icon": "academy", "blurb": "School in the morning, ice all afternoon."},
-	{"id": "arena", "name": "Indoor Arena", "cost": 3.3e8, "cps": 44000.0, "talent": 1000.0, "icon": "arena", "blurb": "Ten thousand seats and a jumbotron."},
-	{"id": "pro", "name": "Pro League", "cost": 5.1e9, "cps": 260000.0, "talent": 2500.0, "icon": "pro", "blurb": "Your own top league, with a trophy to chase."},
-	{"id": "centre", "name": "National Training Centre", "cost": 7.5e10, "cps": 1.6e6, "talent": 6000.0, "icon": "centre", "blurb": "Every national team trains here."},
-	{"id": "tv", "name": "TV Deal", "cost": 1.0e12, "cps": 1.0e7, "talent": 12000.0, "icon": "tv", "blurb": "Every game, every night, coast to coast."},
-	{"id": "host", "name": "World Cup Host", "cost": 1.4e13, "cps": 6.5e7, "talent": 30000.0, "icon": "host", "blurb": "The whole world comes to play."},
+	{"id": "backyard", "name": "Backyard Rink", "cost": 15.0, "cps": 0.1, "talent": 0.2, "icon": "backyard", "blurb": "Dad floods the yard every winter."},
+	{"id": "tape", "name": "Stick & Tape Shop", "cost": 100.0, "cps": 1.0, "talent": 0.5, "icon": "tape", "blurb": "Black tape, white tape, and a lot of advice."},
+	{"id": "minor", "name": "Minor Hockey Club", "cost": 1100.0, "cps": 8.0, "talent": 1.5, "icon": "minor", "blurb": "6 a.m. practices and parents with coffee."},
+	{"id": "coach", "name": "Skating Coach", "cost": 12000.0, "cps": 47.0, "talent": 4.0, "icon": "coach", "blurb": "Edges. Edges. Edges."},
+	{"id": "resurfacer", "name": "Ice Resurfacer", "cost": 130000.0, "cps": 260.0, "talent": 8.0, "icon": "resurfacer", "blurb": "Fresh sheet between every session."},
+	{"id": "junior", "name": "Junior Team", "cost": 1.4e6, "cps": 1400.0, "talent": 20.0, "icon": "junior", "blurb": "Billets, bus trips and a packed barn."},
+	{"id": "academy", "name": "Hockey Academy", "cost": 2.0e7, "cps": 7800.0, "talent": 50.0, "icon": "academy", "blurb": "School in the morning, ice all afternoon."},
+	{"id": "arena", "name": "Indoor Arena", "cost": 3.3e8, "cps": 44000.0, "talent": 100.0, "icon": "arena", "blurb": "Ten thousand seats and a jumbotron."},
+	{"id": "pro", "name": "Pro League", "cost": 5.1e9, "cps": 260000.0, "talent": 250.0, "icon": "pro", "blurb": "Your own top league, with a trophy to chase."},
+	{"id": "centre", "name": "National Training Centre", "cost": 7.5e10, "cps": 1.6e6, "talent": 600.0, "icon": "centre", "blurb": "Every national team trains here."},
+	{"id": "tv", "name": "TV Deal", "cost": 1.0e12, "cps": 1.0e7, "talent": 1200.0, "icon": "tv", "blurb": "Every game, every night, coast to coast."},
+	{"id": "host", "name": "World Cup Host", "cost": 1.4e13, "cps": 6.5e7, "talent": 3000.0, "icon": "host", "blurb": "The whole world comes to play."},
 ]
 const TIER_WORDS := ["Better", "Pro", "Elite", "World-Class", "Legendary", "Mythic", "Cosmic", "Eternal"]
 const CLICK_NAMES := ["Taped Blade", "Graphite Stick", "Quick Release", "Toe Drag", "Saucer Pass", "The Michigan",
@@ -66,9 +65,11 @@ const IDEAL_BLURB := {
 	"Defense": "today's class defends better",
 	"Goaltending": "today's young goalies are better",
 }
-## Class bonus from talent: +1.5 quality per doubling past 200 talent, up to +15.
-const TALENT_BASE := 200.0
-const CLASS_BONUS_PER_DOUBLING := 1.5
+## Class bonus from the day's talent: +1.5 quality per x10 past 1,000, up to +15 (at 10 trillion).
+const TALENT_BASE := 1000.0
+const CLASS_BONUS_PER_TENFOLD := 1.5
+## Each click also adds half a second of the store's talent.
+const CLICK_TALENT_SECONDS := 0.5
 const CLASS_BONUS_CAP := 15.0
 ## Golden puck: shows up every few minutes for a few seconds.
 const GOLDEN_MIN_WAIT := 150.0
@@ -254,21 +255,16 @@ static func click_value(state: Dictionary, now: float) -> float:
 	return base * buff_mult(state, now, "click")
 
 
-## Talent every day's class gets from the store (each building's upgrades double it).
-static func building_talent(state: Dictionary) -> float:
+## Talent a second from the store (each building's upgrades double it).
+static func talent_rate(state: Dictionary) -> float:
 	var total := 0.0
 	for i in range(BUILDINGS.size()):
 		total += float(BUILDINGS[i]["talent"]) * float(owned(state, i)) * pow(2.0, float(tier(state, String(BUILDINGS[i]["id"]))))
 	return total
 
 
-## Today's class talent: today's clicks plus the store's daily talent.
-static func class_talent(state: Dictionary) -> float:
-	return float(state.get("talent", 0.0)) + building_talent(state)
-
-
 static func talent_per_click(state: Dictionary, now: float) -> float:
-	return pow(2.0, float(tier(state, "talent"))) * buff_mult(state, now, "talent")
+	return (pow(2.0, float(tier(state, "talent"))) + talent_rate(state) * CLICK_TALENT_SECONDS) * buff_mult(state, now, "talent")
 
 
 ## Returns {"money", "talent"} earned by one click.
@@ -288,7 +284,7 @@ static func earn(state: Dictionary, amount: float) -> void:
 
 ## Quality points added to this year's class of 15-year-olds.
 static func class_bonus(talent: float) -> float:
-	return minf(CLASS_BONUS_CAP, CLASS_BONUS_PER_DOUBLING * log(1.0 + talent / TALENT_BASE) / log(2.0))
+	return minf(CLASS_BONUS_CAP, CLASS_BONUS_PER_TENFOLD * log(1.0 + talent / TALENT_BASE) / log(10.0))
 
 
 ## Your hockey nation's size, from store income: 1 per x10 money per second.
@@ -301,7 +297,7 @@ static func intake_count_mult(state: Dictionary) -> float:
 
 
 static func intake_quality(state: Dictionary) -> float:
-	return 0.4 * nation_level(state) + class_bonus(class_talent(state))
+	return 0.4 * nation_level(state) + class_bonus(float(state.get("talent", 0.0)))
 
 
 # ======================================================================= upgrades
@@ -327,6 +323,14 @@ static func _numbered(names: Array, k: int) -> String:
 	if k < names.size():
 		return String(names[k])
 	return "%s %d" % [String(names[names.size() - 1]), k - names.size() + 2]
+
+
+## Adds the store's talent up to `until` (unix); talent made after tonight's 7 p.m. waits for that turn.
+static func accrue_talent(state: Dictionary, until: float) -> void:
+	var from := float(state.get("talent_until", until))
+	if until > from:
+		state["talent"] = float(state.get("talent", 0.0)) + talent_rate(state) * buff_mult(state, until, "talent") * (until - from)
+	state["talent_until"] = maxf(from, until)
 
 
 ## Every upgrade you can buy now, cheapest first: each building's next tier (once you
