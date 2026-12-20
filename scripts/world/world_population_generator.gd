@@ -88,9 +88,9 @@ func estimate_player_pool_size(nation: String) -> int:
 	var estimate := float(base)
 	estimate += population_factor * 22.0
 	estimate += hockey_interest * 40.0
-	# Hockey countries carry the world's leagues (about 16,600 players in all, enough to
+	# Hockey countries carry the world's leagues (about 14,500 players in all, enough to
 	# fill the 9,150 league spots with players good enough to play in them).
-	estimate += population_factor * hockey_interest * strength * 5500.0
+	estimate += population_factor * hockey_interest * strength * 4500.0
 	return max(base, int(round(estimate)))
 
 func generate_country_player_pool(nation: String, target_count: int = -1, age_min: int = 14, age_max: int = 38) -> Array:
@@ -183,36 +183,7 @@ func _roll_country_position() -> String:
 		return "LD"
 	return "RD"
 
+## Starting quality: one bell curve per nation (see PlayerTuning), no caps.
 func _roll_country_quality(nation: String) -> int:
 	var profile := get_country_profile(nation)
-	var strength := float(profile["hockey_strength"])
-	var population_factor := float(profile["population_factor"])
-	var hockey_interest := float(profile["hockey_interest"])
-	var roll := _rng.randf()
-	# Elite and top prospects come from hockey culture: a nation without one rarely rolls them.
-	var elite_cutoff := 0.02 * pow(strength, 1.5)
-	var top_cutoff := elite_cutoff + 0.12 * pow(strength, 1.2)
-	var core_cutoff := top_cutoff + 0.36 * strength + hockey_interest * 0.08
-	var mean := 0.0
-	var deviation := 0.0
-
-	if roll < elite_cutoff:
-		mean = 86.0 + strength * 8.0
-		deviation = 4.0
-	elif roll < top_cutoff:
-		mean = 70.0 + strength * 12.0
-		deviation = 5.5
-	elif roll < core_cutoff:
-		mean = 50.0 + strength * 18.0 + hockey_interest * 4.0
-		deviation = 8.0 + population_factor * 1.5
-	else:
-		mean = 24.0 + strength * 16.0 + hockey_interest * 3.0
-		deviation = 9.0 + population_factor * 3.0
-
-	var quality := _rng.randfn(mean, deviation)
-	# A nation's hockey strength caps how good its players can start: nations without a
-	# federation top out around 30 (about 45 ability), too weak for any league.
-	var ceiling := 22.0 + 78.0 * sqrt(clampf(strength, 0.0, 1.0))
-	if quality > ceiling:
-		quality = ceiling - _rng.randf() * 4.0
-	return clampi(int(round(quality)), 0, 100)
+	return PlayerTuning.roll_birth(float(profile["hockey_strength"]), float(profile["hockey_interest"]), _rng)

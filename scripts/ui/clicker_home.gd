@@ -1230,7 +1230,7 @@ func _make_prospect(tier: int):
 		towns = HockeyTowns.intake_weights(infra, _world.get("venues", {}), _nation, _alumni.get(_nation, {}))
 	var town: Dictionary = HockeyTowns.pick(towns, _rng, tier >= 2) if not towns.is_empty() else {}
 	var bonus := NationInfrastructure.quality_bonus(infra) + PuckEconomy.intake_quality(_ck) + float(town.get("bonus", 0.0))
-	var quality := clampi(int(round(PuckEconomy.prospect_roll(tier, _rng) * 0.62 + 4.0 + bonus)), 1, 100)
+	var quality := clampi(int(round(PlayerTuning.intake_quality(PuckEconomy.prospect_roll(tier, _rng)) + bonus)), 1, 100)
 	var p = _population._player_generator.generate_player_for_position_quality(_nation, _population._roll_country_position(), 15, quality)
 	if not town.is_empty():
 		p.set_hometown(String(town["city"]))

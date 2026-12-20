@@ -33,10 +33,7 @@ const LEAGUE_DEVELOPMENT := {
 	"beer_league": {"growth": 0.15, "coaching": 0.10}
 }
 const SEASON_MONTHS := [10, 11, 12, 1, 2, 3, 4]
-## Average stat gain per season month for an ideal case (scaled down by everything below).
-const LEAGUE_MONTH_BASE_GAIN := 0.22
-const BREAKOUT_CHANCE := 0.04
-const SLUMP_CHANCE := 0.04
+## The spreads and averages for growth live in PlayerTuning.
 
 ## Yearly chance to pick up a new character trait (if under the cap).
 const TRAIT_GAIN_CHANCE_YOUNG := 0.10
@@ -63,8 +60,8 @@ func progress_player(player, environment: Dictionary = {}) -> Dictionary:
 	var growth_signal := 0.0
 	for key in stat_changes.keys():
 		growth_signal += float(stat_changes[key])
-	# Badges are no longer rolled here: every month each player has a 5% chance
-	# (WorldCycleSimulator._roll_monthly_badges); camps still teach them too.
+	# Badges are no longer rolled here: once a year each player gets a bell-curved number
+	# (WorldCycleSimulator._roll_yearly_badges, PlayerTuning); camps still teach them too.
 	var new_badge := ""
 	# Traits are no longer gained here: every month each player has a 5% chance
 	# (WorldCycleSimulator._roll_monthly_traits).
@@ -121,7 +118,7 @@ func _progress_attributes(player, environment: Dictionary) -> Dictionary:
 		else:
 			# A trait that helps a stat grow also slows its decline a little.
 			change = base * decline_mult * maxf(0.3, 1.0 - CharacterTraits.stat_bias(player, stat_name) * 0.5)
-		change += _rng.randfn(0.0, 0.45)
+		change += _rng.randfn(0.0, PlayerTuning.AGE_NOISE_SD)
 		change += float(environment.get("big_game_result", 0.0)) * 0.25
 		var after := clampf(before + change, 20.0, 99.0)
 		player.core_stats[stat_name] = after
@@ -177,7 +174,7 @@ func develop_in_league_month(player, league: Dictionary, ice_time: float = 0.5, 
 	elif age <= 29:
 		age_factor = 0.25
 
-	var gain := LEAGUE_MONTH_BASE_GAIN * float(profile["growth"]) * age_factor
+	var gain := PlayerTuning.LEAGUE_MONTH_BASE_GAIN * float(profile["growth"]) * age_factor
 	gain *= lerpf(0.7, 1.3, coaching) * lerpf(0.8, 1.2, competition) * lerpf(0.8, 1.2, work_ethic)
 	gain *= maxf(0.2, 1.0 + CharacterTraits.effect(player, "age_growth"))
 	# Minutes matter: top-line players grow, healthy scratches stall.
@@ -186,19 +183,18 @@ func develop_in_league_month(player, league: Dictionary, ice_time: float = 0.5, 
 	var focus_stats: Dictionary = NationalProgram.focus_stats(String(player.dev_focus))
 	var ideal_stats: Dictionary = NationalProgram.focus_stats(ideal) if age <= NationalProgram.YOUTH_PLAN_MAX_AGE else {}
 
+	# This month's form: a bell curve around 1. The top end is a breakout, below zero a slump.
+	var form := _rng.randfn(1.0, PlayerTuning.MONTH_FORM_SD)
 	var outcome := ""
-	var roll := _rng.randf()
-	if roll < BREAKOUT_CHANCE * lerpf(0.6, 1.4, coaching):
-		gain *= 4.0
+	if form >= PlayerTuning.BREAKOUT_FORM:
 		outcome = "breakout"
-	elif roll > 1.0 - SLUMP_CHANCE:
-		gain = -0.3
+	elif form <= PlayerTuning.SLUMP_FORM:
 		outcome = "slump"
 
 	for key in player.core_stats.keys():
 		var stat_name := String(key)
 		var before: float = player.get_attribute(stat_name)
-		var change := gain * _rng.randf_range(0.0, 2.0)
+		var change := gain * form * _rng.randfn(1.0, PlayerTuning.MONTH_STAT_SD)
 		if change > 0.0:
 			change *= CampSimulator.room_to_grow(before) * maxf(0.0, 1.0 + CharacterTraits.stat_bias(player, stat_name))
 			if not focus_stats.is_empty():

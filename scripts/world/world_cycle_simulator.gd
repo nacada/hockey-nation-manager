@@ -95,8 +95,8 @@ func advance_world_month(world_state: Dictionary, player_pool: Array, country_da
 		"trait_news": _roll_monthly_traits(player_pool, String(world_state.get("managed_nation", ""))),
 		# Morale: ice time, how the team is doing, drifting back toward settled.
 		"morale": _update_morale(world_state, player_pool),
-		# And a chance of a random new badge (or a level-2 upgrade), higher with fewer badges.
-		"badge_news": _roll_monthly_badges(player_pool, country_database, String(world_state.get("managed_nation", ""))),
+		# New badges come once a year (a bell-curved count; see _develop_players_for_year).
+		"badge_news": [],
 		"year_end": false,
 		"expiring_contracts": 0,
 		"re_signed_contracts": 0,
@@ -111,6 +111,7 @@ func advance_world_month(world_state: Dictionary, player_pool: Array, country_da
 		month_report["year_end"] = true
 		# Everyone ages a year (and grows or declines) before contracts and seeding.
 		month_report["development_report"] = _develop_players_for_year(player_pool, year - 1)
+		month_report["badge_news"] = _roll_yearly_badges(player_pool, String(world_state.get("managed_nation", "")))
 		# Budgets follow registration fees, interest follows participation, AI nations build.
 		_process_infrastructure_year(world_state, country_database, year - 1)
 		# Your federation: the books close, the board sets next year's goals and budget.
@@ -1286,7 +1287,7 @@ func _process_retirements_and_intake(player_pool: Array, country_database) -> Di
 			var town := HockeyTowns.pick(towns, _rng, i < elite_count)
 			var position := _population._roll_country_position()
 			# Teenagers start well below where they'll end up; programs and leagues do the rest.
-			var quality := clampi(int(round(float(rolls[i]) * 0.62 + 4.0 + quality_bonus + float(town.get("bonus", 0.0)))), 1, 100)
+			var quality := clampi(int(round(PlayerTuning.intake_quality(float(rolls[i])) + quality_bonus + float(town.get("bonus", 0.0)))), 1, 100)
 			var p = _population._player_generator.generate_player_for_position_quality(nation, position, 15, quality)
 			p.id = next_id
 			if not town.is_empty():
@@ -1323,7 +1324,7 @@ func ensure_youth_teams(player_pool: Array, country_database) -> int:
 			var missing := int(YOUTH_TEAM_NEEDS[position]) - int(have.get(position, 0))
 			for _i in range(maxi(0, missing)):
 				var age := _rng.randi_range(15, CampSimulator.MAX_CAMP_AGE)
-				var quality := clampi(int(round(float(_population._roll_country_quality(nation)) * 0.62 + 4.0 + float(age - 15) * 3.0)), 1, 100)
+				var quality := clampi(int(round(PlayerTuning.intake_quality(float(_population._roll_country_quality(nation))) + float(age - 15) * 3.0)), 1, 100)
 				var p = _population._player_generator.generate_player_for_position_quality(nation, String(position), age, quality)
 				p.id = next_id
 				next_id += 1
@@ -1339,7 +1340,7 @@ func create_custom_player(world_state: Dictionary, player_pool: Array, nation: S
 	for p in player_pool:
 		max_id = maxi(max_id, int(p.id))
 	var age := clampi(int(data.get("age", 16)), 15, 18)
-	var quality := clampi(int(round(float(_population._roll_country_quality(nation)) * 0.62 + 4.0 + float(age - 15) * 3.0)), 1, 100)
+	var quality := clampi(int(round(PlayerTuning.intake_quality(float(_population._roll_country_quality(nation))) + float(age - 15) * 3.0)), 1, 100)
 	var p = _population._player_generator.generate_player_for_position_quality(nation, String(data.get("position", "C")), age, quality)
 	p.id = max_id + 1
 	p.birth_year = int(world_state.get("year", 2026)) - age
@@ -1399,6 +1400,29 @@ func _retirement_chance(p) -> float:
 	if age >= 22 and ability < 38.0:
 		return 0.12
 	return 0.0
+
+## Once a year every player picks up a bell-curved number of badges (fewer as he collects
+## more; see PlayerTuning). Returns news lines for the managed nation's players.
+func _roll_yearly_badges(player_pool: Array, managed: String) -> Array:
+	var news: Array = []
+	var names := {}
+	for d in BadgeLibrary.all_badges():
+		names[String(d[0])] = String(d[1])
+	for p in player_pool:
+		var n := PlayerTuning.badges_this_year(BadgeLibrary.badge_points(p), _rng)
+		var gained: Array = []
+		for _i in range(n):
+			var id := _badge_lib.gain_badge(p, _rng)
+			if id != "":
+				gained.append(String(names.get(id, id)))
+		if gained.is_empty():
+			continue
+		p.refresh_visible_traits(_badge_lib.build_visible_badges(p))
+		p.recalculate_current_ability()
+		if String(p.nation) == managed:
+			news.append("%s (%s, %d) picked up %s." % [p.get_full_name(), String(p.position), int(p.age), ", ".join(PackedStringArray(gained))])
+	return news
+
 
 func _develop_players_for_year(player_pool: Array, season_year: int) -> Dictionary:
 	var breakthroughs := 0

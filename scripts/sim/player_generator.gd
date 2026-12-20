@@ -225,12 +225,9 @@ func _quality_fill_count(q: float, capacity: int, skill_slot: bool) -> int:
 	var scaled_q := q
 	if not skill_slot:
 		scaled_q *= 0.95
-	var exact_slots: float = clampf(scaled_q * float(capacity), 0.0, float(capacity))
-	var whole_slots := int(floor(exact_slots))
-	var fractional: float = exact_slots - float(whole_slots)
-	if _rng.randf() < fractional:
-		whole_slots += 1
-	return clampi(whole_slots, 0, capacity)
+	# A bell curve around quality x slots (PlayerTuning.START_BADGE_SD).
+	var count := int(round(_rng.randfn(scaled_q * float(capacity), PlayerTuning.START_BADGE_SD)))
+	return clampi(count, 0, capacity)
 
 func _build_quality_badges(player, q: float) -> Dictionary:
 	player.badge_slot_types = {}
