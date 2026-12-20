@@ -1,0 +1,1112 @@
+extends Control
+## Puck Clicker: the game screen. Tap the puck for money and talent, buy store buildings
+## and upgrades, and watch your nation grow on a real-time calendar (2 real hours are a
+## game month, a real day is a game year). The world sims exactly as before: leagues,
+## development, World Juniors and Worlds every year, Olympics every four.
+
+const SaveGameManagerScript = preload("res://scripts/world/save_game_manager.gd")
+const CountryDatabaseScript = preload("res://scripts/world/country_database.gd")
+const WorldPopulationGeneratorScript = preload("res://scripts/world/world_population_generator.gd")
+const WorldCycleSimulatorScript = preload("res://scripts/world/world_cycle_simulator.gd")
+const WorldRosterSeederScript = preload("res://scripts/world/world_roster_seeder.gd")
+const MAIN_MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+
+const BG := Color(0.05, 0.08, 0.13)
+const PANEL := Color(0.09, 0.13, 0.20)
+const ROW := Color(0.12, 0.17, 0.25)
+const LINE := Color(0.24, 0.32, 0.42)
+const INK := Color(0.95, 0.96, 0.92)
+const INK_DIM := Color(0.64, 0.70, 0.76)
+const ACCENT := Color(0.98, 0.66, 0.26)
+const GOOD := Color(0.52, 0.86, 0.58)
+const BAD := Color(0.92, 0.52, 0.46)
+const GOLD := Color(1.0, 0.85, 0.35)
+const MONTH_SHORT := ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+const MONTH_NAMES := ["", "January", "February", "March", "April", "May", "June", "July", "August", "September",
+	"October", "November", "December"]
+const TEAM_GROUPS := [["senior", "Senior"], ["u20", "U20"], ["u18", "U18"], ["class", "Newest class"]]
+const FLAVOR := [
+	"Local dad floods backyard again; neighbours report a very slippery driveway.",
+	"Study finds 9 out of 10 kids would rather be at the rink.",
+	"Stick tape sales hit an all-time high.",
+	"Goalie spotted talking to his posts. Coaches say it's working.",
+	"Minor hockey parents agree on something for the first time.",
+	"Ice resurfacer driver named most popular person in town.",
+	"Scientists confirm: the puck is, in fact, round.",
+	"Beer league team wins its first game in six years.",
+]
+
+var _countries: CountryDatabase = CountryDatabaseScript.new()
+var _population: WorldPopulationGenerator = WorldPopulationGeneratorScript.new()
+var _cycle: WorldCycleSimulator = WorldCycleSimulatorScript.new()
+var _seeder: WorldRosterSeeder = WorldRosterSeederScript.new()
+var _saves: SaveGameManager = SaveGameManagerScript.new()
+var _rng := RandomNumberGenerator.new()
+
+var _pool: Array = []
+var _world: Dictionary = {}
+var _ck: Dictionary = {}
+var _nation := ""
+var _save_path := ""
+var _save_name := ""
+var _boot_roster := ""
+var _simming := false
+var _tab := "store"
+var _team_group := "senior"
+var _buy_amount := 1
+var _selected_up := ""
+var _up_signature := ""
+var _puck_date := ""
+
+# Game screen.
+var _game_root: VBoxContainer
+var _ticker: Label
+var _nation_label: Label
+var _date_label: Label
+var _money_label: Label
+var _cps_label: Label
+var _next_label: Label
+var _puck: PuckButton
+var _daily_label: Label
+var _class_label: Label
+var _tab_buttons: Dictionary = {}
+var _scroll: ScrollContainer
+var _body: VBoxContainer
+var _store_rows: Array = []
+var _up_flow: HFlowContainer
+var _up_info: VBoxContainer
+var _countdowns: Array = []
+var _golden: TextureButton
+var _golden_left := 0.0
+var _golden_wait := 0.0
+# Picker, overlays.
+var _picker_root: VBoxContainer
+var _picker_list: VBoxContainer
+var _picker_query := ""
+var _picker_sort := "ranking"
+var _picker_rows: Array = []
+var _overlay_layer: CanvasLayer
+var _card_view: PlayerCardView
+var _loading: PanelContainer
+var _loading_label: Label
+var _loading_bar: ProgressBar
+var _toast: Label
+var _toast_left := 0.0
+
+var _ui_timer := 0.0
+var _clock_timer := 0.0
+var _save_timer := 0.0
+var _ticker_timer := 0.0
+
+
+func _ready() -> void:
+	_rng.randomize()
+	_golden_wait = _rng.randf_range(PuckEconomy.GOLDEN_MIN_WAIT * 0.4, PuckEconomy.GOLDEN_MAX_WAIT * 0.6)
+	_build()
+	var boot: Dictionary = AppState.consume_boot_request()
+	_save_path = String(boot.get("save_path", ""))
+	_save_name = String(boot.get("save_name", "Career"))
+	if String(boot.get("mode", "")) == "load_save" and _save_path != "":
+		_load_career()
+		return
+	if _save_path == "":
+		_save_path = _saves.create_new_save_path()
+	var options: Dictionary = boot.get("options", {})
+	_boot_roster = String(options.get("roster", ""))
+	match String(options.get("mode", "standard")):
+		"nation":
+			_start_career(String(options.get("nation", "")))
+		"random", "challenge":
+			var tier := int(options.get("tier", -1))
+			var pool: Array = []
+			for r in InternationalDivisions.nation_rows(_countries):
+				if String(options.get("mode", "")) == "random" or int(r["level"]) == tier:
+					pool.append(String(r["nation"]))
+			if pool.is_empty():
+				_show_picker()
+			else:
+				_start_career(String(pool[randi() % pool.size()]))
+		_:
+			_show_picker()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save_quick()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _card_view != null and _card_view.visible:
+			_card_view.visible = false
+		else:
+			_quit_to_menu()
+
+
+# ======================================================================= layout
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+
+	_game_root = VBoxContainer.new()
+	_game_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_game_root.add_theme_constant_override("separation", 0)
+	_game_root.visible = false
+	add_child(_game_root)
+
+	# News ticker along the top.
+	var ticker_panel := PanelContainer.new()
+	ticker_panel.add_theme_stylebox_override("panel", _style(Color(0.02, 0.03, 0.05), LINE, 0, 0, 8))
+	_game_root.add_child(ticker_panel)
+	_ticker = _label("", 17, INK_DIM)
+	_ticker.clip_text = true
+	_ticker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ticker_panel.add_child(_ticker)
+
+	# Money and the clock.
+	var header := PanelContainer.new()
+	header.add_theme_stylebox_override("panel", _style(PANEL, LINE, 0, 0, 12))
+	_game_root.add_child(header)
+	var hb := VBoxContainer.new()
+	hb.add_theme_constant_override("separation", 0)
+	header.add_child(hb)
+	var top_row := HBoxContainer.new()
+	hb.add_child(top_row)
+	_nation_label = _label("", 22, ACCENT)
+	_nation_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_nation_label.clip_text = true
+	top_row.add_child(_nation_label)
+	_date_label = _label("", 22, INK)
+	top_row.add_child(_date_label)
+	_money_label = _centered(_label("$0", 46, INK))
+	hb.add_child(_money_label)
+	_cps_label = _centered(_label("", 20, INK_DIM))
+	hb.add_child(_cps_label)
+	_next_label = _centered(_label("", 16, INK_DIM))
+	hb.add_child(_next_label)
+
+	# The puck.
+	_puck = PuckButton.new()
+	_puck.custom_minimum_size = Vector2(0, 430)
+	_puck.tapped.connect(_on_puck_tapped)
+	_game_root.add_child(_puck)
+	var under := VBoxContainer.new()
+	under.add_theme_constant_override("separation", 0)
+	_game_root.add_child(under)
+	_daily_label = _centered(_label("", 18, ACCENT))
+	_daily_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	under.add_child(_daily_label)
+	_class_label = _centered(_label("", 17, INK_DIM))
+	under.add_child(_class_label)
+
+	# Tabs.
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	_game_root.add_child(tabs)
+	for t in [["store", "Store"], ["team", "Team"], ["world", "World"], ["news", "News"], ["menu", "Menu"]]:
+		var b := _button(String(t[1]), _on_tab.bind(String(t[0])), 18)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 64)
+		b.toggle_mode = true
+		tabs.add_child(b)
+		_tab_buttons[String(t[0])] = b
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_scroll.scroll_deadzone = 12
+	_game_root.add_child(_scroll)
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + String(side), 10)
+	_scroll.add_child(margin)
+	_body = VBoxContainer.new()
+	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 8)
+	margin.add_child(_body)
+
+	# Golden puck: shows up somewhere on the screen now and then.
+	_golden = TextureButton.new()
+	_golden.texture_normal = PuckArt.puck("gold", "golden")
+	_golden.ignore_texture_size = true
+	_golden.stretch_mode = TextureButton.STRETCH_SCALE
+	_golden.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_golden.custom_minimum_size = Vector2(120, 120)
+	_golden.size = Vector2(120, 120)
+	_golden.visible = false
+	_golden.pressed.connect(_on_golden)
+	add_child(_golden)
+
+	# Nation picker.
+	_picker_root = VBoxContainer.new()
+	_picker_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_picker_root.visible = false
+	add_child(_picker_root)
+
+	# Overlays: player cards, loading/catch-up, toasts.
+	_overlay_layer = CanvasLayer.new()
+	_overlay_layer.layer = 5
+	add_child(_overlay_layer)
+	_card_view = PlayerCardView.new()
+	_card_view.visible = false
+	_card_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card_view.close_requested.connect(func() -> void: _card_view.visible = false)
+	_overlay_layer.add_child(_card_view)
+	_loading = PanelContainer.new()
+	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_loading.add_theme_stylebox_override("panel", _style(Color(BG, 0.96), BG, 0, 0, 40))
+	_loading.visible = false
+	var lb := VBoxContainer.new()
+	lb.alignment = BoxContainer.ALIGNMENT_CENTER
+	lb.add_theme_constant_override("separation", 14)
+	_loading.add_child(lb)
+	_loading_label = _centered(_label("", 24, INK))
+	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lb.add_child(_loading_label)
+	_loading_bar = ProgressBar.new()
+	_loading_bar.custom_minimum_size = Vector2(0, 26)
+	lb.add_child(_loading_bar)
+	_overlay_layer.add_child(_loading)
+	_toast = _centered(_label("", 22, INK))
+	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_toast.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_toast.position = Vector2(0, 150)
+	_toast.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	_toast.add_theme_constant_override("outline_size", 8)
+	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast.visible = false
+	_overlay_layer.add_child(_toast)
+
+
+# ======================================================================= new career / load
+
+func _show_picker() -> void:
+	_game_root.visible = false
+	_picker_root.visible = true
+	_clear(_picker_root)
+	var head := PanelContainer.new()
+	head.add_theme_stylebox_override("panel", _style(PANEL, LINE, 0, 0, 16))
+	_picker_root.add_child(head)
+	var hb := VBoxContainer.new()
+	head.add_child(hb)
+	hb.add_child(_label("Choose your nation", 30, INK))
+	hb.add_child(_label("Your hockey nation starts here: click the puck, build the game at home, and watch your national teams on a real-time calendar.   (build %s)" % String(ProjectSettings.get_setting("application/config/version", "?")), 16, INK_DIM, true))
+	var search := LineEdit.new()
+	search.placeholder_text = "Search nations, codes or regions"
+	search.clear_button_enabled = true
+	search.custom_minimum_size = Vector2(0, 64)
+	search.add_theme_font_size_override("font_size", 22)
+	search.text = _picker_query
+	search.text_changed.connect(_on_picker_search)
+	hb.add_child(search)
+	var sorts := HBoxContainer.new()
+	sorts.add_theme_constant_override("separation", 8)
+	for mode in [["ranking", "By ranking"], ["difficulty", "By difficulty"]]:
+		var sb := _button(String(mode[1]), _set_picker_sort.bind(String(mode[0])), 18)
+		sb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sb.custom_minimum_size = Vector2(0, 60)
+		sb.toggle_mode = true
+		sb.button_pressed = _picker_sort == String(mode[0])
+		sorts.add_child(sb)
+	hb.add_child(sorts)
+	var back := _button("Back to the main menu", _quit_to_menu, 16)
+	back.custom_minimum_size = Vector2(0, 56)
+	hb.add_child(back)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
+	_picker_root.add_child(scroll)
+	var m := MarginContainer.new()
+	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + String(side), 10)
+	scroll.add_child(m)
+	_picker_list = VBoxContainer.new()
+	_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_picker_list.add_theme_constant_override("separation", 8)
+	m.add_child(_picker_list)
+	if _picker_rows.is_empty():
+		_picker_rows = InternationalDivisions.nation_rows(_countries)
+	_render_picker_list()
+
+
+func _on_picker_search(text: String) -> void:
+	_picker_query = text
+	_render_picker_list()
+
+
+func _set_picker_sort(mode: String) -> void:
+	_picker_sort = mode
+	_show_picker()
+
+
+func _render_picker_list() -> void:
+	if _picker_list == null or not is_instance_valid(_picker_list):
+		return
+	_clear(_picker_list)
+	var q := _picker_query.strip_edges().to_lower()
+	var rows: Array = []
+	for r in _picker_rows:
+		if q == "" or String(r["search"]).contains(q):
+			rows.append(r)
+	if rows.is_empty():
+		_picker_list.add_child(_label("No nation matches \"%s\"." % _picker_query, 18, INK_DIM, true))
+		return
+	if _picker_sort == "difficulty":
+		rows.sort_custom(func(x, y) -> bool:
+			if int(x["level"]) != int(y["level"]):
+				return int(x["level"]) < int(y["level"])
+			return int(x["seed"]) < int(y["seed"]))
+	else:
+		rows.sort_custom(func(x, y) -> bool: return int(x["rank"]) < int(y["rank"]))
+	var tier_colors := [GOOD, GOOD, ACCENT, ACCENT, BAD, BAD]
+	var last_level := -1
+	for r in rows:
+		var lvl := int(r["level"])
+		var info: Dictionary = InternationalDivisions.DIFFICULTY[lvl]
+		if _picker_sort == "difficulty" and lvl != last_level:
+			last_level = lvl
+			_picker_list.add_child(_label(String(info["name"]), 24, tier_colors[lvl]))
+		var b := _row_button("#%d %s   ·   %s\n%s" % [int(r["rank"]), String(r["nation"]), String(r["division"]), String(info["name"])], 20)
+		b.pressed.connect(_start_career.bind(String(r["nation"])))
+		_picker_list.add_child(b)
+
+
+func _start_career(nation: String) -> void:
+	_nation = nation
+	_picker_root.visible = false
+	_loading.visible = true
+	var countries: Array[String] = _countries.list_countries()
+	var total := countries.size() + 3
+	var step := 0
+	_pool = []
+	for country_name in countries:
+		step += 1
+		if step % 4 == 0:
+			_set_loading("Scouting the hockey world: %s" % country_name, step, total)
+			await get_tree().process_frame
+		_pool.append_array(_population.generate_country_player_pool(country_name))
+	_set_loading("Building youth programs", step + 1, total)
+	await get_tree().process_frame
+	_cycle.ensure_youth_teams(_pool, _countries)
+	_world = _cycle.create_world_state(2026, 1)
+	_world["managed_nation"] = _nation
+	LineChemistry.refresh(_world, _pool)
+	_set_loading("Seeding leagues and signing contracts", step + 2, total)
+	await get_tree().process_frame
+	_cycle.set_country_database(_countries)
+	if _boot_roster != "":
+		RosterPack.apply(RosterPack.read(_boot_roster), _cycle, _world, _pool)
+	_cycle.initialize_contracts_for_world(_pool, int(_world.get("year", 2026)), _countries, _seeder)
+	# Your program runs itself, like every other nation's.
+	_countries.get_program(_nation)["human"] = false
+	var now := _now()
+	_world["clicker"] = PuckEconomy.new_state(now)
+	_ck = _world["clicker"]
+	PuckEconomy.add_feed(_ck, _when(), "%s's hockey nation is born. Tap the puck!" % _nation)
+	_set_loading("Saving your career", total, total)
+	await get_tree().process_frame
+	_save_name = "%s %d" % [_nation, int(_world.get("year", 2026))]
+	_save_full()
+	_loading.visible = false
+	_enter_game()
+
+
+func _load_career() -> void:
+	_loading.visible = true
+	_set_loading("Loading your career", 1, 2)
+	await get_tree().process_frame
+	var result: Dictionary = _saves.load_world(_save_path, _countries)
+	if result.is_empty():
+		_set_loading("Could not load that save:\n%s" % _save_path, 0, 1)
+		return
+	_world = result.get("world_state", {})
+	_pool = result.get("player_pool", [])
+	_save_name = String(result.get("metadata", {}).get("save_name", "Career"))
+	_nation = String(_world.get("managed_nation", ""))
+	if _nation == "":
+		for n in _countries.list_countries():
+			if bool(_countries.get_program(n).get("human", false)):
+				_nation = n
+				break
+	if _nation == "":
+		_loading.visible = false
+		_show_picker()
+		return
+	LineChemistry.refresh(_world, _pool)
+	_cycle.set_country_database(_countries)
+	Coaches.map(_world)
+	var now := _now()
+	var ck: Dictionary = _world.get("clicker", {})
+	if ck.is_empty():
+		# A management career from before v18: it carries on as a clicker career from today.
+		ck = PuckEconomy.new_state(now)
+		ck["months_done"] = int(_world.get("months_elapsed", 0))
+		ck["anchor"] = now - float(int(ck["months_done"])) * PuckEconomy.month_seconds(ck)
+		_countries.get_program(_nation)["human"] = false
+		PuckEconomy.add_feed(ck, "", "Your career carries on as a Puck Clicker career.")
+	_world["clicker"] = ck
+	_ck = ck
+	_merge_quick_save()
+	# Full catch-up: the store earned the whole time you were away.
+	var away := now - float(_ck.get("last_tick", now))
+	if away > 30.0:
+		var made := PuckEconomy.base_cps(_ck) * away
+		PuckEconomy.earn(_ck, made)
+		if made >= 1.0:
+			PuckEconomy.add_feed(_ck, _when(), "While you were away (%s): +%s." % [PuckEconomy.duration_text(away), PuckEconomy.money_text(made)])
+			_show_toast("Welcome back! +%s while you were away." % PuckEconomy.money_text(made))
+	_ck["last_tick"] = now
+	_loading.visible = false
+	_enter_game()
+
+
+func _enter_game() -> void:
+	_picker_root.visible = false
+	_game_root.visible = true
+	_nation_label.text = _nation
+	_refresh_puck_texture(true)
+	_on_tab(_tab)
+	_refresh_live()
+
+
+# ======================================================================= the clock
+
+func _now() -> float:
+	return Time.get_unix_time_from_system()
+
+
+func _process(delta: float) -> void:
+	if _ck.is_empty() or not _game_root.visible:
+		return
+	if _toast_left > 0.0:
+		_toast_left -= delta
+		_toast.modulate.a = clampf(_toast_left, 0.0, 1.0)
+		if _toast_left <= 0.0:
+			_toast.visible = false
+	if _simming:
+		return
+	var now := _now()
+	var dt := now - float(_ck.get("last_tick", now))
+	if dt > 0.0:
+		# Short gaps earn at the boosted rate; long ones (the app was asleep) at the store rate.
+		var rate := PuckEconomy.cps(_ck, now) if dt < 5.0 else PuckEconomy.base_cps(_ck)
+		PuckEconomy.earn(_ck, rate * dt)
+	_ck["last_tick"] = now
+	_process_golden(delta, now)
+	_ui_timer += delta
+	if _ui_timer >= 0.2:
+		_ui_timer = 0.0
+		_refresh_live()
+	_ticker_timer -= delta
+	if _ticker_timer <= 0.0:
+		_ticker_timer = 9.0
+		_next_ticker()
+	_clock_timer += delta
+	if _clock_timer >= 1.0:
+		_clock_timer = 0.0
+		_refresh_puck_texture(false)
+		if PuckEconomy.months_due(_ck, now) > int(_ck.get("months_done", 0)):
+			_run_months()
+	_save_timer += delta
+	if _save_timer >= 20.0:
+		_save_timer = 0.0
+		_save_quick()
+
+
+## Plays every game month that's due (one now, or many after time away).
+func _run_months() -> void:
+	_simming = true
+	var due := PuckEconomy.months_due(_ck, _now())
+	var start := int(_ck.get("months_done", 0))
+	var total := due - start
+	if total > 1:
+		_loading.visible = true
+	while int(_ck.get("months_done", 0)) < due:
+		var done := int(_ck.get("months_done", 0))
+		var label := "%s %d" % [MONTH_NAMES[int(_world.get("month", 1))], int(_world.get("year", 2026))]
+		if total > 1:
+			_set_loading("Catching up on the world: %s\n(%d of %d months)" % [label, done - start + 1, total], done - start, total)
+		else:
+			_show_toast("Playing %s..." % label)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_play_one_month()
+		due = maxi(due, PuckEconomy.months_due(_ck, _now()))
+		total = due - start
+	# Time spent playing the months is earned on the next frame.
+	_save_full()
+	_loading.visible = false
+	_simming = false
+	_on_tab(_tab)
+
+
+func _play_one_month() -> void:
+	var month := int(_world.get("month", 1))
+	var year := int(_world.get("year", 2026))
+	var index := int(_ck.get("months_done", 0))
+	var when := "%s %d" % [MONTH_SHORT[month], year]
+	var ideal := ""
+	if month == 12:
+		# The year turns: the class is shaped by the puck of the day it's born on and by this year's clicks.
+		ideal = PuckEconomy.puck_of_day(PuckEconomy.month_end_time(_ck, index))
+		_ck["intake"] = {"ideal": ideal, "quality": PuckEconomy.intake_quality(_ck), "count_mult": PuckEconomy.intake_count_mult(_ck)}
+	var rep: Dictionary = _cycle.advance_world_month(_world, _pool, _countries, _seeder)
+	_ck["months_done"] = index + 1
+	for t in rep.get("tournaments", []):
+		for line in (t as Dictionary).get("news", []):
+			PuckEconomy.add_feed(_ck, when, String(line))
+	for key in ["infrastructure_news", "market_news", "badge_news", "trait_news"]:
+		var lines: Array = rep.get(key, [])
+		for i in range(mini(3, lines.size())):
+			PuckEconomy.add_feed(_ck, when, String(lines[i]))
+	if bool(rep.get("year_end", false)):
+		for line in (rep.get("intake_report", {}) as Dictionary).get("legends", []):
+			PuckEconomy.add_feed(_ck, when, String(line))
+		var intake: Dictionary = _ck.get("intake", {})
+		var kids := _class_players()
+		var best := ""
+		if not kids.is_empty():
+			best = "  Best: %s (%s, %d)." % [kids[0].get_full_name(), String(kids[0].position), int(round(float(kids[0].current_ability)))]
+		var bonus := float(intake.get("quality", 0.0))
+		PuckEconomy.add_feed(_ck, "%s %d" % [MONTH_SHORT[1], year + 1], "Class of %d: %d new 15-year-olds, shaped by the %s puck (+%.1f quality).%s" % [
+			year + 1, kids.size(), String(intake.get("ideal", ideal)), bonus, best])
+		var classes: Array = _ck.get("classes", [])
+		classes.append({"year": year + 1, "ideal": String(intake.get("ideal", ideal)), "bonus": snappedf(bonus, 0.1),
+			"size": kids.size(), "talent": int(float(_ck.get("talent", 0.0)))})
+		_ck["classes"] = classes
+		_ck["talent"] = 0.0
+		_ck.erase("intake")
+
+
+# ======================================================================= clicking and buying
+
+func _on_puck_tapped(at: Vector2) -> void:
+	if _ck.is_empty() or _simming:
+		return
+	var got := PuckEconomy.click(_ck, _now())
+	_puck.popup("+" + PuckEconomy.money_text(float(got["money"])), at, INK)
+	_refresh_live()
+
+
+func _on_buy_building(index: int) -> void:
+	var n := _buy_amount if _buy_amount > 0 else PuckEconomy.affordable(_ck, index)
+	if PuckEconomy.buy_building(_ck, index, n) > 0:
+		_refresh_live()
+
+
+func _on_buy_mode(n: int) -> void:
+	_buy_amount = n
+	if _tab == "store":
+		_render_tab()
+
+
+func _on_select_upgrade(key: String) -> void:
+	_selected_up = key
+	_render_upgrade_info()
+
+
+func _on_buy_upgrade() -> void:
+	for up in PuckEconomy.available_upgrades(_ck):
+		if String(up["key"]) == _selected_up:
+			if PuckEconomy.buy_upgrade(_ck, up):
+				_show_toast("%s bought!" % String(up["name"]))
+				_selected_up = ""
+				_up_signature = ""
+				_refresh_live()
+			return
+
+
+func _process_golden(delta: float, now: float) -> void:
+	if _golden.visible:
+		_golden_left -= delta
+		var k := 1.0 + 0.08 * sin(_golden_left * 6.0)
+		_golden.scale = Vector2(k, k)
+		_golden.modulate.a = clampf(_golden_left, 0.0, 1.0)
+		if _golden_left <= 0.0:
+			_golden.visible = false
+		return
+	_golden_wait -= delta
+	if _golden_wait <= 0.0 and _tab_buttons.size() > 0:
+		_golden_wait = _rng.randf_range(PuckEconomy.GOLDEN_MIN_WAIT, PuckEconomy.GOLDEN_MAX_WAIT)
+		var area := _puck.get_global_rect()
+		_golden.pivot_offset = _golden.size * 0.5
+		_golden.position = Vector2(_rng.randf_range(area.position.x + 10.0, maxf(area.position.x + 20.0, area.end.x - 130.0)),
+			_rng.randf_range(area.position.y + 10.0, maxf(area.position.y + 20.0, area.end.y - 130.0)))
+		_golden_left = PuckEconomy.GOLDEN_LIFE
+		_golden.modulate.a = 1.0
+		_golden.visible = true
+
+
+func _on_golden() -> void:
+	_golden.visible = false
+	var text := PuckEconomy.golden(_ck, _now(), _rng)
+	PuckEconomy.add_feed(_ck, _when(), "Golden puck: " + text)
+	_show_toast(text)
+	_refresh_live()
+
+
+# ======================================================================= live refresh
+
+func _refresh_live() -> void:
+	if _ck.is_empty():
+		return
+	var now := _now()
+	_money_label.text = PuckEconomy.money_text(float(_ck.get("money", 0.0)))
+	var buffs: Array = PuckEconomy.active_buffs(_ck, now)
+	var buff_text := ""
+	for b in buffs:
+		var buff: Dictionary = b
+		buff_text += "   ·   %s %s" % [String(buff.get("name", "")), PuckEconomy.duration_text(float(buff["until"]) - now)]
+	_cps_label.text = "per second: %s%s" % [PuckEconomy.money_text(PuckEconomy.cps(_ck, now)), buff_text]
+	_cps_label.add_theme_color_override("font_color", GOLD if not buffs.is_empty() else INK_DIM)
+	_date_label.text = "%s %d" % [MONTH_SHORT[int(_world.get("month", 1))], int(_world.get("year", 2026))]
+	var next_at := PuckEconomy.month_end_time(_ck, int(_ck.get("months_done", 0)))
+	_next_label.text = "Next month in %s   ·   1 real day = 1 game year%s" % [PuckEconomy.duration_text(next_at - now),
+		"   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
+	var talent := float(_ck.get("talent", 0.0))
+	_class_label.text = "Class of %d: +%.1f quality   ·   %s talent" % [int(_world.get("year", 2026)) + 1,
+		PuckEconomy.intake_quality(_ck), PuckEconomy.number_text(talent)]
+	var level := PuckEconomy.nation_level(_ck)
+	_puck.rain_rate = level * 1.2
+	_puck.ice_level = level / 12.0
+	for c in _countdowns:
+		var entry: Array = c
+		var lab: Label = entry[0]
+		if is_instance_valid(lab):
+			lab.text = "%s   ·   in %s (at %s)" % [String(entry[1]), PuckEconomy.duration_text(float(entry[2]) - now), PuckEconomy.clock_text(float(entry[2]))]
+	if _tab == "store":
+		_refresh_store_live()
+
+
+func _refresh_puck_texture(force: bool) -> void:
+	var key := PuckEconomy.date_key(_now())
+	if not force and key == _puck_date:
+		return
+	_puck_date = key
+	var ideal := PuckEconomy.puck_of_day(_now())
+	_puck.texture = PuckArt.puck(ideal, key)
+	_daily_label.text = "Puck of the day: %s   ·   %s" % [ideal, String(PuckEconomy.IDEAL_BLURB.get(ideal, ""))]
+
+
+func _refresh_store_live() -> void:
+	var money := float(_ck.get("money", 0.0))
+	var ups: Array = PuckEconomy.available_upgrades(_ck)
+	var sig := ""
+	for up in ups:
+		sig += "%s%d," % [String(up["key"]), int(up["tier"])]
+	if sig != _up_signature:
+		_up_signature = sig
+		_render_upgrades(ups)
+	elif _up_flow != null and is_instance_valid(_up_flow):
+		for i in range(mini(ups.size(), _up_flow.get_child_count())):
+			(_up_flow.get_child(i) as Control).modulate = Color(1, 1, 1) if float(ups[i]["cost"]) <= money else Color(0.55, 0.55, 0.6)
+	var shown_locked := 0
+	for row in _store_rows:
+		var entry: Dictionary = row
+		var i := int(entry["index"])
+		var b: Button = entry["button"]
+		if not is_instance_valid(b):
+			continue
+		var count := PuckEconomy.owned(_ck, i)
+		var n := _buy_amount if _buy_amount > 0 else maxi(1, PuckEconomy.affordable(_ck, i))
+		var cost := PuckEconomy.building_cost(_ck, i, n)
+		var def: Dictionary = PuckEconomy.BUILDINGS[i]
+		var known := count > 0 or float(_ck.get("earned", 0.0)) >= float(def["cost"]) * 0.5
+		if not known:
+			shown_locked += 1
+		b.visible = known or shown_locked <= 2
+		var title := String(def["name"]) if known else "???"
+		var each := float(def["cps"]) * pow(2.0, float(PuckEconomy.tier(_ck, String(def["id"]))))
+		b.text = "%s%s\n%s   ·   +%s/s each" % [title, ("   x%d" % n) if n > 1 else "", PuckEconomy.money_text(cost),
+			PuckEconomy.number_text(each)]
+		b.icon = PuckArt.icon(String(def["icon"])) if known else null
+		(entry["count"] as Label).text = str(count) if count > 0 else ""
+		b.modulate = Color(1, 1, 1) if cost <= money else Color(0.6, 0.6, 0.65)
+
+
+# ======================================================================= tabs
+
+func _on_tab(tab: String) -> void:
+	_tab = tab
+	for k in _tab_buttons.keys():
+		(_tab_buttons[k] as Button).button_pressed = String(k) == tab
+	_render_tab()
+
+
+func _render_tab() -> void:
+	_clear(_body)
+	_store_rows = []
+	_countdowns = []
+	_up_flow = null
+	_up_info = null
+	_up_signature = ""
+	if _ck.is_empty():
+		return
+	match _tab:
+		"store":
+			_render_store()
+		"team":
+			_render_team()
+		"world":
+			_render_world()
+		"news":
+			_render_news()
+		_:
+			_render_menu()
+
+
+func _render_store() -> void:
+	var modes := HBoxContainer.new()
+	modes.add_theme_constant_override("separation", 6)
+	modes.add_child(_label("Buy", 20, INK_DIM))
+	for n in [1, 10, 100, -1]:
+		var b := _button("Max" if n < 0 else str(n), _on_buy_mode.bind(n), 18)
+		b.toggle_mode = true
+		b.button_pressed = _buy_amount == n
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 54)
+		modes.add_child(b)
+	_body.add_child(modes)
+	_body.add_child(_label("UPGRADES", 18, ACCENT))
+	_up_flow = HFlowContainer.new()
+	_up_flow.add_theme_constant_override("h_separation", 6)
+	_up_flow.add_theme_constant_override("v_separation", 6)
+	_body.add_child(_up_flow)
+	_up_info = VBoxContainer.new()
+	_body.add_child(_up_info)
+	_body.add_child(_label("STORE", 18, ACCENT))
+	for i in range(PuckEconomy.BUILDINGS.size()):
+		var row := HBoxContainer.new()
+		var b := _row_button("", 19)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 92)
+		b.expand_icon = true
+		b.add_theme_constant_override("icon_max_width", 84)
+		b.pressed.connect(_on_buy_building.bind(i))
+		row.add_child(b)
+		var count := _label("", 34, INK_DIM)
+		count.custom_minimum_size = Vector2(80, 0)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.add_child(count)
+		count.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE, Control.PRESET_MODE_KEEP_SIZE, 14)
+		_body.add_child(row)
+		_store_rows.append({"index": i, "button": b, "count": count})
+	_refresh_store_live()
+
+
+func _render_upgrades(ups: Array) -> void:
+	if _up_flow == null or not is_instance_valid(_up_flow):
+		return
+	_clear(_up_flow)
+	var money := float(_ck.get("money", 0.0))
+	for up in ups:
+		var b := Button.new()
+		b.icon = PuckArt.icon(String(up["icon"]))
+		b.expand_icon = true
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.custom_minimum_size = Vector2(84, 84)
+		var frame: Color = [INK_DIM, GOOD, Color(0.45, 0.7, 1.0), Color(0.75, 0.55, 1.0), GOLD][mini(int(up["tier"]), 4)]
+		var sel := String(up["key"]) == _selected_up
+		b.add_theme_stylebox_override("normal", _style(ROW, ACCENT if sel else frame, 3, 8, 8))
+		b.add_theme_stylebox_override("hover", _style(ROW, ACCENT, 3, 8, 8))
+		b.add_theme_stylebox_override("pressed", _style(ROW.lightened(0.1), ACCENT, 3, 8, 8))
+		b.modulate = Color(1, 1, 1) if float(up["cost"]) <= money else Color(0.55, 0.55, 0.6)
+		b.pressed.connect(_on_select_upgrade.bind(String(up["key"])))
+		_up_flow.add_child(b)
+	_render_upgrade_info()
+
+
+func _render_upgrade_info() -> void:
+	if _up_info == null or not is_instance_valid(_up_info):
+		return
+	_clear(_up_info)
+	if _selected_up == "":
+		return
+	for up in PuckEconomy.available_upgrades(_ck):
+		if String(up["key"]) != _selected_up:
+			continue
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", _style(PANEL, ACCENT, 2, 10, 12))
+		var box := VBoxContainer.new()
+		panel.add_child(box)
+		box.add_child(_label(String(up["name"]), 24, INK))
+		box.add_child(_label(String(up["desc"]), 18, INK_DIM, true))
+		var buy := _button("Buy for %s" % PuckEconomy.money_text(float(up["cost"])), _on_buy_upgrade, 20)
+		buy.custom_minimum_size = Vector2(0, 64)
+		box.add_child(buy)
+		_up_info.add_child(panel)
+		return
+	_selected_up = ""
+
+
+func _render_team() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	for g in TEAM_GROUPS:
+		var b := _button(String(g[1]), _on_team_group.bind(String(g[0])), 16)
+		b.toggle_mode = true
+		b.button_pressed = _team_group == String(g[0])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 54)
+		row.add_child(b)
+	_body.add_child(row)
+	var players: Array = []
+	if _team_group == "class":
+		players = _class_players()
+		_body.add_child(_label("Your newest 15-year-olds. Clicks this year and your nation's size make the next class better; the puck of the day it's born on shapes it.", 17, INK_DIM, true))
+	else:
+		var max_age := 20 if _team_group == "u20" else (18 if _team_group == "u18" else 99)
+		for p in _pool:
+			if p.sporting_nation() == _nation and int(p.age) <= max_age and (_team_group != "senior" or int(p.age) >= 17):
+				players.append(p)
+		players.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+		players = players.slice(0, mini(25, players.size()))
+		_body.add_child(_label("The best %d eligible players. National teams pick themselves before every tournament." % players.size(), 17, INK_DIM, true))
+	if players.is_empty():
+		_body.add_child(_label("Nobody yet.", 18, INK_DIM))
+	for p in players.slice(0, mini(40, players.size())):
+		var b := _row_button("%s   %s · %d · %d\n%s" % [p.get_full_name(), String(p.position), int(p.age), int(round(float(p.current_ability))),
+			String(p.current_team_name) if String(p.current_team_name) != "" else "No team"], 19)
+		b.pressed.connect(_show_card.bind(p))
+		_body.add_child(b)
+
+
+func _on_team_group(g: String) -> void:
+	_team_group = g
+	_render_tab()
+
+
+## This nation's 15-year-olds, best first.
+func _class_players() -> Array:
+	var kids: Array = []
+	for p in _pool:
+		if p.sporting_nation() == _nation and int(p.age) <= 15:
+			kids.append(p)
+	kids.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+	return kids
+
+
+func _render_world() -> void:
+	_body.add_child(_label("NEXT UP", 18, ACCENT))
+	var seen := {}
+	var y := int(_world.get("year", 2026))
+	var m := int(_world.get("month", 1))
+	var done := int(_ck.get("months_done", 0))
+	for k in range(60):
+		for t in TournamentRunner.due(y, m):
+			var id := String(t["id"])
+			if seen.has(id):
+				continue
+			seen[id] = true
+			var lab := _label("", 19, INK, true)
+			_body.add_child(lab)
+			_countdowns.append([lab, "%s %d" % [String(t["name"]), y], PuckEconomy.month_end_time(_ck, done + k)])
+		m += 1
+		if m > 12:
+			m = 1
+			y += 1
+	_body.add_child(_label("YOUR NATION", 18, ACCENT))
+	_body.add_child(_label("#%d in the world" % _countries.get_current_rank(_nation), 22, INK))
+	for tid in [["worlds", "Worlds"], ["wjc", "World Juniors"], ["u18_worlds", "U18 Worlds"]]:
+		var div := InternationalDivisions.division_of(_world, String(tid[0]), _nation)
+		_body.add_child(_label("%s:  %s" % [String(tid[1]), TournamentDatabase.division_name(String(tid[0]), div) if div != "" else "Not placed yet"], 18, INK_DIM, true))
+	_body.add_child(_label("WORLD RANKING", 18, ACCENT))
+	var shown := 0
+	for n in _countries.list_countries_by_current_rank():
+		shown += 1
+		if shown > 20:
+			break
+		var nation := String(n)
+		_body.add_child(_label("%d.  %s" % [shown, nation], 19, ACCENT if nation == _nation else INK))
+	_refresh_live()
+
+
+func _render_news() -> void:
+	var feed: Array = _ck.get("feed", [])
+	if feed.is_empty():
+		_body.add_child(_label("Nothing yet. Results, new classes and golden pucks show up here.", 18, INK_DIM, true))
+	for i in range(feed.size() - 1, maxi(-1, feed.size() - 61), -1):
+		var e: Dictionary = feed[i]
+		var when := String(e.get("when", ""))
+		_body.add_child(_label(("%s   %s" % [when, String(e.get("text", ""))]) if when != "" else String(e.get("text", "")), 18, INK, true))
+
+
+func _render_menu() -> void:
+	var stats := "Clicks: %s   ·   Earned: %s\nNation size: level %.1f (bigger, slightly better classes)" % [
+		PuckEconomy.number_text(float(_ck.get("clicks", 0))), PuckEconomy.money_text(float(_ck.get("earned", 0.0))),
+		PuckEconomy.nation_level(_ck)]
+	_body.add_child(_label(stats, 18, INK_DIM, true))
+	var save := _button("Save now", _on_save_now, 20)
+	save.custom_minimum_size = Vector2(0, 70)
+	_body.add_child(save)
+	var fast := _button("Testing clock: %s" % ("ON (a month a minute)" if bool(_ck.get("fast", false)) else "off (2 hours a month)"), _on_toggle_fast, 18)
+	fast.custom_minimum_size = Vector2(0, 70)
+	_body.add_child(fast)
+	var quit := _button("Save and go to the main menu", _quit_to_menu, 20)
+	quit.custom_minimum_size = Vector2(0, 70)
+	_body.add_child(quit)
+	_body.add_child(_label("PAST CLASSES", 18, ACCENT))
+	var classes: Array = _ck.get("classes", [])
+	if classes.is_empty():
+		_body.add_child(_label("Your first class arrives when the year turns.", 18, INK_DIM, true))
+	for i in range(classes.size() - 1, -1, -1):
+		var c: Dictionary = classes[i]
+		_body.add_child(_label("%d:  %s puck   ·   %d players   ·   +%.1f quality   ·   %s talent" % [int(c.get("year", 0)), String(c.get("ideal", "")),
+			int(c.get("size", 0)), float(c.get("bonus", 0.0)), PuckEconomy.number_text(float(c.get("talent", 0)))], 17, INK, true))
+	_body.add_child(_label("2 real hours are a game month: World Juniors play in December, Worlds in May, U18s in April, Olympics every 4th February. The world keeps playing while the app is closed and catches up when you come back.", 16, INK_DIM, true))
+
+
+func _on_toggle_fast() -> void:
+	PuckEconomy.set_fast(_ck, not bool(_ck.get("fast", false)), _now())
+	_render_tab()
+
+
+func _on_save_now() -> void:
+	_save_full()
+	_show_toast("Saved.")
+
+
+func _quit_to_menu() -> void:
+	if not _world.is_empty() and not _simming:
+		_save_full()
+	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+# ======================================================================= saving
+
+## The world (big) is saved after game months and from the menu; the clicker (small) every 20 s.
+func _save_full() -> void:
+	if _world.is_empty():
+		return
+	_ck["saved_at"] = _now()
+	_saves.save_world(_save_path, _world, _pool, _countries, _save_name)
+	_save_quick()
+
+
+func _quick_path() -> String:
+	return _save_path.get_basename() + ".clk"
+
+
+func _save_quick() -> void:
+	if _ck.is_empty() or _save_path == "":
+		return
+	_ck["saved_at"] = _now()
+	var f := FileAccess.open(_quick_path(), FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(_ck))
+
+
+## Money, store and clicks from the quick save, if it's newer than the world save.
+func _merge_quick_save() -> void:
+	if not FileAccess.file_exists(_quick_path()):
+		return
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(_quick_path()))
+	if not parsed is Dictionary:
+		return
+	var quick: Dictionary = parsed
+	if float(quick.get("saved_at", 0.0)) <= float(_ck.get("saved_at", 0.0)):
+		return
+	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "anchor"]:
+		if quick.has(key):
+			_ck[key] = quick[key]
+
+
+# ======================================================================= bits
+
+func _next_ticker() -> void:
+	var feed: Array = _ck.get("feed", [])
+	if not feed.is_empty() and _rng.randf() < 0.6:
+		var e: Dictionary = feed[_rng.randi_range(maxi(0, feed.size() - 12), feed.size() - 1)]
+		_ticker.text = String(e.get("text", ""))
+	else:
+		_ticker.text = String(FLAVOR[_rng.randi_range(0, FLAVOR.size() - 1)])
+
+
+func _when() -> String:
+	if _world.is_empty():
+		return ""
+	return "%s %d" % [MONTH_SHORT[int(_world.get("month", 1))], int(_world.get("year", 2026))]
+
+
+func _show_toast(text: String) -> void:
+	_toast.text = text
+	_toast.visible = true
+	_toast.modulate.a = 1.0
+	_toast_left = 3.0
+
+
+func _show_card(p) -> void:
+	_card_view.show_player(p)
+	_card_view.visible = true
+
+
+func _set_loading(text: String, step: int, total: int) -> void:
+	_loading_label.text = text
+	_loading_bar.max_value = float(maxi(1, total))
+	_loading_bar.value = float(step)
+
+
+func _row_button(text: String, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(0, 80)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_stylebox_override("normal", _style(ROW, LINE, 1, 8, 10))
+	b.add_theme_stylebox_override("hover", _style(ROW.lightened(0.05), ACCENT, 1, 8, 10))
+	b.add_theme_stylebox_override("pressed", _style(ROW.lightened(0.1), ACCENT, 1, 8, 10))
+	b.add_theme_color_override("font_color", INK)
+	b.add_theme_color_override("font_hover_color", INK)
+	b.add_theme_color_override("font_pressed_color", INK)
+	return b
+
+
+func _label(text: String, font_size: int, color: Color, wrapped: bool = false) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	if wrapped:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return l
+
+
+func _centered(l: Label) -> Label:
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _button(text: String, callback: Callable, font_size: int = 16) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_stylebox_override("normal", _style(ACCENT, ACCENT.lightened(0.2), 1, 10, 10))
+	b.add_theme_stylebox_override("hover", _style(ACCENT.lightened(0.12), ACCENT.lightened(0.3), 1, 10, 10))
+	b.add_theme_stylebox_override("pressed", _style(ACCENT.darkened(0.25), INK, 2, 10, 10))
+	b.add_theme_stylebox_override("disabled", _style(LINE, LINE, 1, 10, 10))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(String(k), Color(0.08, 0.10, 0.15))
+	b.pressed.connect(callback)
+	return b
+
+
+func _style(fill: Color, border: Color, width: int, radius: int, padding: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = border
+	s.set_border_width_all(width)
+	s.set_corner_radius_all(radius)
+	s.content_margin_left = padding
+	s.content_margin_right = padding
+	s.content_margin_top = padding
+	s.content_margin_bottom = padding
+	return s
+
+
+func _clear(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()

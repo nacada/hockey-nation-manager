@@ -4,6 +4,36 @@ Newest first. The version (shown on the main menu) only changes when the owner s
 "new version"; smaller changes are added to the current version's entry. Builds are tested on the phone (Godot Android
 editor); "untested" means it passed static checks only.
 
+## v18 (2026-12-19)
+**Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.
+- **The puck.** Tap the big puck for money and talent. Light rays, ice chips, money popping up,
+  little pucks falling behind it as your income grows and rink ice rising as your nation grows.
+  A news ticker runs along the top.
+- **Store.** Twelve buildings from Backyard Rink ($15) to World Cup Host, each making money every
+  second. No limit on how many: each one costs 15% more. Buy 1, 10, 100 or Max.
+- **Upgrades** (no limit): every building's next tier doubles it (at 1, 5, 25, 50, then every 50
+  owned); stick upgrades power up clicks (later ones add 1% of your income per click); coaching
+  upgrades double talent per click.
+- **Golden puck** every few minutes: Power play (income x7), Hat trick (clicks x777), Scouts in
+  the stands (talent x10) or Bar down (a lump of money).
+- **Real time.** 2 real hours are a game month and a real day is a game year: U18 Worlds in April,
+  Worlds in May, World Juniors in December, Olympics every 4th February. The world keeps playing
+  while the app is closed and catches up when you come back, with full store income for the time
+  away. Menu has a testing clock (a month a minute).
+- **Your classes.** Talent from this year's clicks makes the next class of 15-year-olds better
+  (+1.5 quality per doubling, up to +15), and your nation's size (store income) brings a bigger,
+  slightly better class. Talent resets when the year turns.
+- **Puck of the day.** A new pixel-art puck every real day, the same for everyone: Skating,
+  Shooting, Playmaking, Truculence, Defense or Goaltending. The class born that day gets that
+  ideal's buff (stats and a chance at its badges).
+- **Streamlined nation.** No camps to plan, invites, squads, lines, coach hiring or federation books:
+  your program, coach, rinks and national teams run themselves like every AI nation's. Players
+  develop, games sim and seasons run exactly as before.
+- **Tabs:** Store, Team (best Senior / U20 / U18 players and your newest class, tap for the player
+  card), World (next tournaments with real-time countdowns, your divisions, world ranking), News
+  (results, medals, new classes) and Menu (save, testing clock, past classes).
+- Old saves load and carry on as clicker careers.
+
 ## v17 (2026-12-18)
 - **Homeland coaches.** A coach always says yes to coaching his own nation: no extra salary, no
   compensation, and a salary the federation can afford (at most 15% of its budget). Once home, nobody

@@ -4,6 +4,9 @@ What's next and what's been talked about. Move items to `CHANGELOG.md` when they
 Design rules that stay fixed are at the bottom.
 
 ## Next up
+0. **Puck Clicker phone test** (v18 is untested in Godot): month speed (a month sims on the main
+   thread, so the puck freezes for a moment every 2 hours), catch-up time after days away, store
+   balance, golden puck spawn spots, font sizes on the store rows.
 1. **Injuries**: from hits, blocked shots and fights; short and long term; injury-prone players.
    Out-of-lineup handling in leagues, squads and lines.
 2. **Testing pass on the phone**: v14/v15 features (lines, division games, rivalries, chemistry)
@@ -12,6 +15,9 @@ Design rules that stay fixed are at the bottom.
    coach salaries vs budgets, prize money.
 
 ## Planned
+- **Clicker ideas**: watch your nation's tournament games live when they come up; achievements and
+  a prestige reset; sim months on a thread so the puck never freezes; notifications before a
+  tournament; more golden-puck effects; puck collection of past days.
 - **Names that follow looks**: a player from a minority background could draw his name from that culture (now names and looks are picked separately).
 - **History mode eras**: 2010, 1998, 1980, 1972 starts with era nations, rankings and divisions.
 - **Team logos**: player-made logos from logo packs on league teams.
@@ -32,6 +38,10 @@ Design rules that stay fixed are at the bottom.
 - Getting fired (the board changes your money, never your job).
 
 ## Known limits
+- v18 dropped the management screens (`game_home.gd` removed). The program, nation and squad views
+  are still in the repo but unused.
+- The calendar starts when the career starts (not at midnight): a career started at 5 p.m. turns
+  the year (World Juniors, new class) at 5 p.m. every day, with the Worlds around 3 a.m.
 - Town camps run for every nation every month: check the month-advance speed on the phone.
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
 - Seasons recorded before v14 lack games played; chemistry estimates 30 games for them.
@@ -41,6 +51,7 @@ Design rules that stay fixed are at the bottom.
 - Mobile, portrait. Tiles show just enough info; tap for details (no "tap for more" hints).
 - No hidden potential: skill comes from camps, leagues, age and personality.
 - Tournament games are watch-only: no in-game coaching actions.
+- Puck Clicker: a real day is a game year; clicks make money and better newgens; store has no limit.
 - No firing: board confidence only moves money.
 - Homeland first: a nation always gets its own-national coach when it asks, and never loses him.
 - Real leagues never expand; founded leagues can.

@@ -176,7 +176,7 @@ func _note() -> void:
 func _render_root() -> void:
 	var latest := "Play your latest career" if _saves.is_empty() else "Continue %s" % String(_saves[0].get("save_name", ""))
 	var tiles := [
-		["New Career", "Take charge of a nation's hockey program", _show.bind("new")],
+		["New Career", "Click the puck, grow a hockey nation", _show.bind("new")],
 		["Load Career", latest if not _saves.is_empty() else "No saved careers yet", _show.bind("load")],
 		["History Mode", "Start a career in the past", _show.bind("history")],
 		["Roster", "Create and share players and rosters", _show.bind("roster")],
@@ -343,6 +343,10 @@ func _on_delete_save(path: String) -> void:
 		if path == "all" or String(s["path"]) == path:
 			if DirAccess.remove_absolute(ProjectSettings.globalize_path(String(s["path"]))) == OK:
 				removed += 1
+			# The clicker's quick save next to it.
+			var quick := String(s["path"]).get_basename() + ".clk"
+			if FileAccess.file_exists(quick):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(quick))
 	if path == "all" and FileAccess.file_exists("user://country_runtime_state.json"):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://country_runtime_state.json"))
 	_saves = _save_manager.list_save_summaries()

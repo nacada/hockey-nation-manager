@@ -250,7 +250,7 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 		var lower := InternationalDivisions.play_lower(world_state, tid, strengths, _rng, played, meetings)
 		news.append_array(InternationalDivisions.apply_movement(world_state, tid, top_order, lower, year, managed))
 		# The board looks at how you did; prize money and travel go through the books.
-		if my_div != "":
+		if my_div != "" and not is_clicker(world_state):
 			var order: Array = top_order if my_div == "top" else (lower.get(my_div, []) as Array)
 			var place := order.find(managed) + 1
 			if place > 0:
@@ -277,7 +277,7 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 			if managed != "":
 				var rank: int = _country_db_ref.get_current_rank(managed)
 				news.append("World ranking after the %s: %s is %d%s." % [String(t["name"]), managed, rank, _rank_suffix(rank)])
-		if tid == "olympics" and managed != "" and top_order.has(managed):
+		if tid == "olympics" and managed != "" and top_order.has(managed) and not is_clicker(world_state):
 			news.append_array(Federation.tournament_result(world_state, tid, "top", top_order.find(managed) + 1, top_order.size(),
 				false, false, _managed_core_budget(managed)))
 		var medals: Array = report.get("medals", [])
@@ -290,6 +290,11 @@ func _after_tournament(world_state: Dictionary, player_pool: Array, t: Dictionar
 			if not moves.has(n):
 				moves[n] = {}
 			moves[n]["top_division"] = int(moves[n].get("top_division", 0)) + 1
+	# Where your nation finished at the top level (lower divisions report in apply_movement).
+	if managed != "" and top_order.has(managed):
+		var place := top_order.find(managed) + 1
+		var medal: String = ["  GOLD!", "  Silver.", "  Bronze."][place - 1] if place <= 3 else ""
+		news.push_front("%s finish %d%s at the %s %d.%s" % [managed, place, _rank_suffix(place), String(t["name"]), year, medal])
 	news.append_array(Rivalries.apply(world_state, meetings, "%s %d" % [String(t["name"]), year], managed))
 	# This tournament's results of your own games are used up.
 	var used := _user_results(world_state)
@@ -320,6 +325,11 @@ func _rank_suffix(n: int) -> String:
 
 
 ## The country database (world ranking, for divisions and the Olympic field).
+## Puck Clicker careers keep their economy in world_state["clicker"].
+static func is_clicker(world_state: Dictionary) -> bool:
+	return not (world_state.get("clicker", {}) as Dictionary).is_empty()
+
+
 func set_country_database(country_database) -> void:
 	_country_db_ref = country_database
 
@@ -495,7 +505,7 @@ func _run_senior_camps(world_state: Dictionary, player_pool: Array, year: int, m
 			for j in range(camp.size()):
 				if i != j:
 					camp[i].add_intl_games(int(camp[j].id), SENIOR_CAMP_GAMES, year)
-		if String(n) != managed:
+		if String(n) != managed or is_clicker(world_state):
 			continue
 		var form := {}
 		var ranked: Array = []
@@ -567,7 +577,8 @@ func _default_user_squad(world_state: Dictionary, player_pool: Array, state: Dic
 
 ## Coaches (salaries; the July market) and the managed federation's monthly books.
 func _process_staff_and_money(world_state: Dictionary, country_database, month: int) -> Array:
-	var managed := String(world_state.get("managed_nation", ""))
+	# Puck Clicker: your nation's coach and books run themselves, like every AI nation's.
+	var managed := "" if is_clicker(world_state) else String(world_state.get("managed_nation", ""))
 	Coaches.seed(world_state, country_database, _rng)
 	var news: Array = []
 	if managed != "":
@@ -585,7 +596,7 @@ func _process_staff_and_money(world_state: Dictionary, country_database, month: 
 ## After December, for the managed nation: next year's budget from the board, results and fees.
 func _federation_year_end(world_state: Dictionary, country_database, year: int) -> Array:
 	var managed := String(world_state.get("managed_nation", ""))
-	if managed == "":
+	if managed == "" or is_clicker(world_state):
 		return []
 	var country: Dictionary = country_database.get_country_ref(managed)
 	var finances: Dictionary = country.get("program_finances", {})
@@ -763,8 +774,9 @@ func _process_infrastructure_year(world_state: Dictionary, country_database, yea
 	for nation in country_database.list_countries():
 		var state := infrastructure(country_database, nation)
 		if not state.is_empty():
-			_infra.process_year(state, country_database.get_country_ref(nation), year, nation != managed)
-			if nation != managed:
+			var ai: bool = String(nation) != managed or is_clicker(world_state)
+			_infra.process_year(state, country_database.get_country_ref(nation), year, ai)
+			if ai:
 				HockeyTowns.ai_invest(state, world_state.get("venues", {}), nation, _rng)
 
 
@@ -1228,12 +1240,21 @@ func _process_retirements_and_intake(player_pool: Array, country_database) -> Di
 	var next_id := max_id + 1
 	# Who grew up where (a town's best products raise its youth program).
 	var alumni := HockeyTowns.alumni(player_pool)
+	# Puck Clicker: your clicks, your store and the puck of the day shape your nation's class.
+	var clicker_intake: Dictionary = (_world_ref.get("clicker", {}) as Dictionary).get("intake", {})
 	for nation in country_database.list_countries():
 		# Grassroots: more registered kids means more (and better) 15-year-olds.
 		var infra: Dictionary = infrastructure(country_database, nation)
-		var count := maxi(1, int(round(float(_population.estimate_player_pool_size(nation)) / 16.0 * _rng.randf_range(0.8, 1.2) * NationInfrastructure.intake_multiplier(infra))))
-		var quality_bonus := NationInfrastructure.quality_bonus(infra)
+		var count_mult := 1.0
+		var extra_quality := 0.0
 		var ideal := String(country_database.get_program(nation).get("ideal", ""))
+		if nation == managed and not clicker_intake.is_empty():
+			count_mult = float(clicker_intake.get("count_mult", 1.0))
+			extra_quality = float(clicker_intake.get("quality", 0.0))
+			if String(clicker_intake.get("ideal", "")) != "":
+				ideal = String(clicker_intake["ideal"])
+		var count := maxi(1, int(round(float(_population.estimate_player_pool_size(nation)) / 16.0 * _rng.randf_range(0.8, 1.2) * NationInfrastructure.intake_multiplier(infra) * count_mult)))
+		var quality_bonus := NationInfrastructure.quality_bonus(infra) + extra_quality
 		# Hockey towns: better youth programs send more (and better) kids.
 		var towns := HockeyTowns.intake_weights(infra, _world_ref.get("venues", {}), nation, alumni.get(nation, {})) if not infra.is_empty() else []
 		# Roll the class first: its best fifth are top prospects, who mostly come from the best programs.

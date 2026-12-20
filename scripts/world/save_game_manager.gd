@@ -164,7 +164,9 @@ func _build_world_section(world_state: Dictionary) -> Dictionary:
 		"manager": world_state.get("manager", {}).duplicate(true),
 		# Last month's town camps and the latest senior camp (your nation).
 		"town_camps": world_state.get("town_camps", {}).duplicate(true),
-		"senior_camp": world_state.get("senior_camp", {}).duplicate(true)
+		"senior_camp": world_state.get("senior_camp", {}).duplicate(true),
+		# Puck Clicker: money, store, clicks, the real-time clock and the news feed.
+		"clicker": world_state.get("clicker", {}).duplicate(true)
 	}
 
 func _build_player_section(player_pool: Array) -> Dictionary:

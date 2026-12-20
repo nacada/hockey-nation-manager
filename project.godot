@@ -14,8 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Hockey Nation Manager v17"
-config/version="v17"
+config/name="Hockey Nation Manager v18"
+config/version="v18"
 run/main_scene="res://scenes/ui/main_menu.tscn"
 config/features=PackedStringArray("4.7")
 
