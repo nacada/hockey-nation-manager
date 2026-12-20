@@ -16,20 +16,30 @@ editor); "untested" means it passed static checks only.
   upgrades double talent per click.
 - **Golden puck** every few minutes: Power play (income x7), Hat trick (clicks x777), Scouts in
   the stands (talent x10) or Bar down (a lump of money).
-- **Real time.** 2 real hours are a game month and a real day is a game year: U18 Worlds in April,
-  Worlds in May, World Juniors in December, Olympics every 4th February. The world keeps playing
-  while the app is closed and catches up when you come back, with full store income for the time
-  away. Menu has a testing clock (a month a minute).
-- **Your classes.** Talent from this year's clicks makes the next class of 15-year-olds better
-  (+1.5 quality per doubling, up to +15), and your nation's size (store income) brings a bigger,
-  slightly better class. Talent resets when the year turns.
+- **Real time, tournament night at 7 p.m.** 2 real hours are a game month and a real day is a game
+  year. The year always turns at 7 p.m. local: U18 Worlds, World Juniors, Worlds (and the Olympics
+  every 4th year) all play at once and your new class arrives. The header counts down to it. A new
+  career's first year runs to the first 7 p.m. at least 3 hours away. The world keeps playing while
+  the app is closed and catches up when you come back, with full store income for the time away.
+  Menu has a testing clock (a month a minute); turning it off puts you back on the 7 p.m. schedule.
+- **Your classes.** Talent from clicking keeps adding up (it never resets) and makes every new class
+  of 15-year-olds better (+1.5 quality per doubling, up to +15); your nation's size (store income)
+  brings a bigger, slightly better class.
+- **Recruits.** While you're on the screen, a player pops up on the puck now and then (portrait,
+  name, nation, position, rating) for 9 seconds: tap him to recruit him. Mostly ordinary players,
+  sometimes good ones, now and then a star. He drops straight into an open lineup spot in his position.
+- **Squad tab: lineup builder.** Build 4 forward lines, 3 defence pairs and 2 goalies from the players
+  you've collected: tap a slot and pick (players out of position count for less; picking someone
+  already in the lineup swaps them), or Auto-fill best. The lineup multiplies your income: +2% per
+  point of lineup rating (a full 70-rated lineup is about x2.4), plus up to 20% more for chemistry
+  between linemates who've played together.
 - **Puck of the day.** A new pixel-art puck every real day, the same for everyone: Skating,
   Shooting, Playmaking, Truculence, Defense or Goaltending. The class born that day gets that
   ideal's buff (stats and a chance at its badges).
 - **Streamlined nation.** No camps to plan, invites, squads, lines, coach hiring or federation books:
   your program, coach, rinks and national teams run themselves like every AI nation's. Players
   develop, games sim and seasons run exactly as before.
-- **Tabs:** Store, Team (best Senior / U20 / U18 players and your newest class, tap for the player
+- **Tabs:** Store, Squad, Team (best Senior / U20 / U18 players and your newest class, tap for the player
   card), World (next tournaments with real-time countdowns, your divisions, world ranking), News
   (results, medals, new classes) and Menu (save, testing clock, past classes).
 - Old saves load and carry on as clicker careers.

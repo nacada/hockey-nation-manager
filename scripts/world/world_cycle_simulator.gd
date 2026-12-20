@@ -152,7 +152,7 @@ var _tournaments := TournamentRunner.new()
 func _play_tournaments(world_state: Dictionary, player_pool: Array, year: int, month: int) -> Array:
 	var reports: Array = []
 	var completed: Dictionary = world_state.get("completed_tournaments", {})
-	for t in TournamentRunner.due(year, month):
+	for t in due_tournaments(world_state, year, month):
 		var key := TournamentRunner.key_for(t, year)
 		if completed.has(key):
 			reports.append(completed[key])
@@ -325,6 +325,24 @@ func _rank_suffix(n: int) -> String:
 
 
 ## The country database (world ranking, for divisions and the Olympic field).
+## The tournaments played this month. In Puck Clicker careers every tournament of the
+## year is played in December, so they all happen at once when the year turns (7 p.m.).
+static func due_tournaments(world_state: Dictionary, year: int, month: int) -> Array:
+	if not is_clicker(world_state):
+		return TournamentRunner.due(year, month)
+	if month != 12:
+		return []
+	var out: Array = []
+	var seen := {}
+	for m in range(1, 13):
+		for t in TournamentRunner.due(year, m):
+			var id := String((t as Dictionary)["id"])
+			if not seen.has(id):
+				seen[id] = true
+				out.append(t)
+	return out
+
+
 ## Puck Clicker careers keep their economy in world_state["clicker"].
 static func is_clicker(world_state: Dictionary) -> bool:
 	return not (world_state.get("clicker", {}) as Dictionary).is_empty()
@@ -481,7 +499,7 @@ func _run_senior_camps(world_state: Dictionary, player_pool: Array, year: int, m
 	var next_year := year + 1 if month == 12 else year
 	var next_month := 1 if month == 12 else month + 1
 	var upcoming := {}
-	for t in TournamentRunner.due(next_year, next_month):
+	for t in due_tournaments(world_state, next_year, next_month):
 		if String(t["id"]) in ["worlds", "olympics"]:
 			upcoming = t
 			break
@@ -629,7 +647,7 @@ func user_tournament_due(world_state: Dictionary, player_pool: Array) -> Diction
 	var year := int(world_state.get("year", 2026))
 	var completed: Dictionary = world_state.get("completed_tournaments", {})
 	var results := _user_results(world_state)
-	for t in TournamentRunner.due(year, int(world_state.get("month", 1))):
+	for t in due_tournaments(world_state, year, int(world_state.get("month", 1))):
 		var key := TournamentRunner.key_for(t, year)
 		if completed.has(key):
 			continue

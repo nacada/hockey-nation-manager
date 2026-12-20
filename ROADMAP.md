@@ -15,7 +15,7 @@ Design rules that stay fixed are at the bottom.
    coach salaries vs budgets, prize money.
 
 ## Planned
-- **Clicker ideas**: watch your nation's tournament games live when they come up; achievements and
+- **Clicker ideas**: let your collected lineup play exhibition games against national teams; watch your nation's tournament games live when they come up; achievements and
   a prestige reset; sim months on a thread so the puck never freezes; notifications before a
   tournament; more golden-puck effects; puck collection of past days.
 - **Names that follow looks**: a player from a minority background could draw his name from that culture (now names and looks are picked separately).
@@ -40,8 +40,9 @@ Design rules that stay fixed are at the bottom.
 ## Known limits
 - v18 dropped the management screens (`game_home.gd` removed). The program, nation and squad views
   are still in the repo but unused.
-- The calendar starts when the career starts (not at midnight): a career started at 5 p.m. turns
-  the year (World Juniors, new class) at 5 p.m. every day, with the Worlds around 3 a.m.
+- Puck Clicker: all tournaments play in December (7 p.m.), so results land together; daylight-saving
+  changes can shift tournament night by an hour for a day. Your collected lineup only boosts income
+  for now: it doesn't play games yet.
 - Town camps run for every nation every month: check the month-advance speed on the phone.
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
 - Seasons recorded before v14 lack games played; chemistry estimates 30 games for them.

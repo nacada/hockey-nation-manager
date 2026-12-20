@@ -79,6 +79,17 @@ var _countdowns: Array = []
 var _golden: TextureButton
 var _golden_left := 0.0
 var _golden_wait := 0.0
+# Recruits popping up, the lineup builder and quick player lookups.
+var _recruit: Button
+var _recruit_portrait: TextureRect
+var _recruit_name: Label
+var _recruit_info: Label
+var _recruit_player = null
+var _recruit_left := 0.0
+var _recruit_wait := 20.0
+var _squad_slot := -1
+var _by_id: Dictionary = {}
+var _top_cache: Array = []
 # Picker, overlays.
 var _picker_root: VBoxContainer
 var _picker_list: VBoxContainer
@@ -203,8 +214,8 @@ func _build() -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	_game_root.add_child(tabs)
-	for t in [["store", "Store"], ["team", "Team"], ["world", "World"], ["news", "News"], ["menu", "Menu"]]:
-		var b := _button(String(t[1]), _on_tab.bind(String(t[0])), 18)
+	for t in [["store", "Store"], ["squad", "Squad"], ["team", "Team"], ["world", "World"], ["news", "News"], ["menu", "Menu"]]:
+		var b := _button(String(t[1]), _on_tab.bind(String(t[0])), 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size = Vector2(0, 64)
 		b.toggle_mode = true
@@ -236,6 +247,39 @@ func _build() -> void:
 	_golden.visible = false
 	_golden.pressed.connect(_on_golden)
 	add_child(_golden)
+
+	# A player who pops up to be recruited: tap him before he skates off.
+	_recruit = Button.new()
+	_recruit.custom_minimum_size = Vector2(190, 270)
+	_recruit.size = Vector2(190, 270)
+	_recruit.add_theme_stylebox_override("normal", _style(PANEL, GOLD, 3, 12, 6))
+	_recruit.add_theme_stylebox_override("hover", _style(PANEL, GOLD, 3, 12, 6))
+	_recruit.add_theme_stylebox_override("pressed", _style(ROW, INK, 3, 12, 6))
+	_recruit.visible = false
+	_recruit.pressed.connect(_on_recruit)
+	add_child(_recruit)
+	var rb := VBoxContainer.new()
+	rb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_theme_constant_override("separation", 0)
+	_recruit.add_child(rb)
+	var tag := _centered(_label("RECRUIT!", 18, GOLD))
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_child(tag)
+	_recruit_portrait = TextureRect.new()
+	_recruit_portrait.custom_minimum_size = Vector2(0, 160)
+	_recruit_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_recruit_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_recruit_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_recruit_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_child(_recruit_portrait)
+	_recruit_name = _centered(_label("", 16, INK))
+	_recruit_name.clip_text = true
+	_recruit_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_child(_recruit_name)
+	_recruit_info = _centered(_label("", 15, INK_DIM))
+	_recruit_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_child(_recruit_info)
 
 	# Nation picker.
 	_picker_root = VBoxContainer.new()
@@ -443,12 +487,16 @@ func _load_career() -> void:
 		# A management career from before v18: it carries on as a clicker career from today.
 		ck = PuckEconomy.new_state(now)
 		ck["months_done"] = int(_world.get("months_elapsed", 0))
-		ck["anchor"] = now - float(int(ck["months_done"])) * PuckEconomy.month_seconds(ck)
+		PuckEconomy.reschedule(ck, now)
 		_countries.get_program(_nation)["human"] = false
 		PuckEconomy.add_feed(ck, "", "Your career carries on as a Puck Clicker career.")
 	_world["clicker"] = ck
 	_ck = ck
 	_merge_quick_save()
+	if not _ck.has("seg_turn") and not bool(_ck.get("fast", false)):
+		# Early v18 careers ran on a plain 2-hour clock; move them onto the 7 p.m. schedule.
+		PuckEconomy.reschedule(_ck, now)
+	_refresh_squad()
 	# Full catch-up: the store earned the whole time you were away.
 	var away := now - float(_ck.get("last_tick", now))
 	if away > 30.0:
@@ -495,6 +543,7 @@ func _process(delta: float) -> void:
 		PuckEconomy.earn(_ck, rate * dt)
 	_ck["last_tick"] = now
 	_process_golden(delta, now)
+	_process_recruit(delta)
 	_ui_timer += delta
 	if _ui_timer >= 0.2:
 		_ui_timer = 0.0
@@ -536,6 +585,9 @@ func _run_months() -> void:
 		due = maxi(due, PuckEconomy.months_due(_ck, _now()))
 		total = due - start
 	# Time spent playing the months is earned on the next frame.
+	_by_id = {}
+	_top_cache = []
+	_refresh_squad()
 	_save_full()
 	_loading.visible = false
 	_simming = false
@@ -570,13 +622,13 @@ func _play_one_month() -> void:
 		if not kids.is_empty():
 			best = "  Best: %s (%s, %d)." % [kids[0].get_full_name(), String(kids[0].position), int(round(float(kids[0].current_ability)))]
 		var bonus := float(intake.get("quality", 0.0))
-		PuckEconomy.add_feed(_ck, "%s %d" % [MONTH_SHORT[1], year + 1], "Class of %d: %d new 15-year-olds, shaped by the %s puck (+%.1f quality).%s" % [
+		PuckEconomy.add_feed(_ck, "%s %d" % [MONTH_SHORT[1], year + 1], "Tournament night is over. Class of %d: %d new 15-year-olds, shaped by the %s puck (+%.1f quality).%s" % [
 			year + 1, kids.size(), String(intake.get("ideal", ideal)), bonus, best])
 		var classes: Array = _ck.get("classes", [])
 		classes.append({"year": year + 1, "ideal": String(intake.get("ideal", ideal)), "bonus": snappedf(bonus, 0.1),
 			"size": kids.size(), "talent": int(float(_ck.get("talent", 0.0)))})
 		_ck["classes"] = classes
-		_ck["talent"] = 0.0
+		# Talent keeps adding up: every class builds on all your clicking so far.
 		_ck.erase("intake")
 
 
@@ -662,9 +714,11 @@ func _refresh_live() -> void:
 	_cps_label.text = "per second: %s%s" % [PuckEconomy.money_text(PuckEconomy.cps(_ck, now)), buff_text]
 	_cps_label.add_theme_color_override("font_color", GOLD if not buffs.is_empty() else INK_DIM)
 	_date_label.text = "%s %d" % [MONTH_SHORT[int(_world.get("month", 1))], int(_world.get("year", 2026))]
-	var next_at := PuckEconomy.month_end_time(_ck, int(_ck.get("months_done", 0)))
-	_next_label.text = "Next month in %s   ·   1 real day = 1 game year%s" % [PuckEconomy.duration_text(next_at - now),
-		"   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
+	var done := int(_ck.get("months_done", 0))
+	var next_at := PuckEconomy.month_end_time(_ck, done)
+	var turn_at := PuckEconomy.month_end_time(_ck, done + 12 - int(_world.get("month", 1)))
+	_next_label.text = "Next month in %s   ·   Tournament night in %s (%s)%s" % [PuckEconomy.duration_text(next_at - now),
+		PuckEconomy.duration_text(turn_at - now), PuckEconomy.clock_text(turn_at), "   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
 	var talent := float(_ck.get("talent", 0.0))
 	_class_label.text = "Class of %d: +%.1f quality   ·   %s talent" % [int(_world.get("year", 2026)) + 1,
 		PuckEconomy.intake_quality(_ck), PuckEconomy.number_text(talent)]
@@ -747,6 +801,8 @@ func _render_tab() -> void:
 	match _tab:
 		"store":
 			_render_store()
+		"squad":
+			_render_squad()
 		"team":
 			_render_team()
 		"world":
@@ -855,7 +911,7 @@ func _render_team() -> void:
 	var players: Array = []
 	if _team_group == "class":
 		players = _class_players()
-		_body.add_child(_label("Your newest 15-year-olds. Clicks this year and your nation's size make the next class better; the puck of the day it's born on shapes it.", 17, INK_DIM, true))
+		_body.add_child(_label("Your newest 15-year-olds. All your clicking so far and your nation's size make the next class better; the puck of the day it's born on shapes it.", 17, INK_DIM, true))
 	else:
 		var max_age := 20 if _team_group == "u20" else (18 if _team_group == "u18" else 99)
 		for p in _pool:
@@ -895,7 +951,7 @@ func _render_world() -> void:
 	var m := int(_world.get("month", 1))
 	var done := int(_ck.get("months_done", 0))
 	for k in range(60):
-		for t in TournamentRunner.due(y, m):
+		for t in WorldCycleSimulator.due_tournaments(_world, y, m):
 			var id := String(t["id"])
 			if seen.has(id):
 				continue
@@ -955,7 +1011,7 @@ func _render_menu() -> void:
 		var c: Dictionary = classes[i]
 		_body.add_child(_label("%d:  %s puck   ·   %d players   ·   +%.1f quality   ·   %s talent" % [int(c.get("year", 0)), String(c.get("ideal", "")),
 			int(c.get("size", 0)), float(c.get("bonus", 0.0)), PuckEconomy.number_text(float(c.get("talent", 0)))], 17, INK, true))
-	_body.add_child(_label("2 real hours are a game month: World Juniors play in December, Worlds in May, U18s in April, Olympics every 4th February. The world keeps playing while the app is closed and catches up when you come back.", 16, INK_DIM, true))
+	_body.add_child(_label("2 real hours are a game month and a real day is a game year. Every night at 7 p.m. the year turns: U18 Worlds, World Juniors, Worlds (and the Olympics every 4th year) all play at once and your new class arrives. The world keeps playing while the app is closed and catches up when you come back.", 16, INK_DIM, true))
 
 
 func _on_toggle_fast() -> void:
@@ -972,6 +1028,260 @@ func _quit_to_menu() -> void:
 	if not _world.is_empty() and not _simming:
 		_save_full()
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+# ======================================================================= recruits and the lineup
+
+func _process_recruit(delta: float) -> void:
+	if _recruit.visible:
+		_recruit_left -= delta
+		_recruit.modulate.a = clampf(_recruit_left, 0.0, 1.0)
+		if _recruit_left <= 0.0:
+			_recruit.visible = false
+			_recruit_player = null
+		return
+	_recruit_wait -= delta
+	if _recruit_wait > 0.0 or _card_view.visible:
+		return
+	_recruit_wait = _rng.randf_range(PuckEconomy.RECRUIT_MIN_WAIT, PuckEconomy.RECRUIT_MAX_WAIT)
+	var p = _pick_recruit()
+	if p == null:
+		return
+	_recruit_player = p
+	_recruit_portrait.texture = p.get_portrait()
+	_recruit_name.text = p.get_full_name()
+	_recruit_info.text = "%s · %s · %d" % [String(p.nation).substr(0, 3).to_upper(), String(p.position), int(round(float(p.current_ability)))]
+	var area := _puck.get_global_rect()
+	_recruit.position = Vector2(_rng.randf_range(area.position.x + 6.0, maxf(area.position.x + 10.0, area.end.x - 200.0)),
+		_rng.randf_range(area.position.y + 6.0, maxf(area.position.y + 10.0, area.end.y - 280.0)))
+	_recruit_left = PuckEconomy.RECRUIT_LIFE
+	_recruit.modulate.a = 1.0
+	_recruit.visible = true
+
+
+## Mostly ordinary players, sometimes good ones, now and then a star.
+func _pick_recruit():
+	if _pool.is_empty():
+		return null
+	if _top_cache.is_empty():
+		for p in _pool:
+			if int(p.age) >= 16:
+				_top_cache.append(p)
+		_top_cache.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+	if _top_cache.is_empty():
+		return null
+	var owned := {}
+	for id in _ck.get("collection", []):
+		owned[int(id)] = true
+	for _attempt in range(20):
+		var roll := _rng.randf()
+		var p = null
+		if roll < 0.05:
+			p = _top_cache[_rng.randi_range(0, mini(100, _top_cache.size()) - 1)]
+		elif roll < 0.30:
+			p = _top_cache[_rng.randi_range(0, maxi(1, _top_cache.size() / 4) - 1)]
+		else:
+			var a = _top_cache[_rng.randi_range(0, _top_cache.size() - 1)]
+			var b = _top_cache[_rng.randi_range(0, _top_cache.size() - 1)]
+			p = a if float(a.current_ability) < float(b.current_ability) else b
+		if not owned.has(int(p.id)):
+			return p
+	return null
+
+
+func _on_recruit() -> void:
+	var p = _recruit_player
+	_recruit.visible = false
+	_recruit_player = null
+	if p == null:
+		return
+	var collection: Array = _ck.get("collection", [])
+	collection.append(int(p.id))
+	_ck["collection"] = collection
+	_by_id[int(p.id)] = p
+	var text := "Recruited %s (%s, %s, %d)!" % [p.get_full_name(), String(p.nation), String(p.position), int(round(float(p.current_ability)))]
+	# Straight into the lineup if there's an open spot in his position.
+	var ids := _lineup_ids()
+	for i in range(ids.size()):
+		if int(ids[i]) < 0 and String(PuckEconomy.SLOTS[i]) == String(p.position):
+			ids[i] = int(p.id)
+			_ck["lineup"] = ids
+			text += "  He takes %s." % String(PuckEconomy.SLOT_NAMES[i])
+			break
+	_refresh_squad()
+	PuckEconomy.add_feed(_ck, _when(), text)
+	_show_toast(text)
+	if _tab == "squad":
+		_render_tab()
+
+
+func _lookup(id: int):
+	if _by_id.is_empty():
+		for p in _pool:
+			_by_id[int(p.id)] = p
+	return _by_id.get(id, null)
+
+
+## The lineup as 20 player ids (-1 = empty).
+func _lineup_ids() -> Array:
+	var ids: Array = (_ck.get("lineup", []) as Array).duplicate()
+	ids.resize(PuckEconomy.SLOTS.size())
+	for i in range(ids.size()):
+		ids[i] = -1 if ids[i] == null else int(ids[i])
+	return ids
+
+
+func _lineup_players() -> Array:
+	var out: Array = []
+	for id in _lineup_ids():
+		out.append(_lookup(int(id)) if int(id) >= 0 else null)
+	return out
+
+
+## Works out the lineup's income bonus.
+func _refresh_squad() -> void:
+	if _ck.is_empty():
+		return
+	var strength := PuckEconomy.squad_strength(_lineup_players())
+	_ck["squad_mult"] = float(strength["mult"])
+
+
+func _collected_players() -> Array:
+	var out: Array = []
+	for id in _ck.get("collection", []):
+		var p = _lookup(int(id))
+		if p != null:
+			out.append(p)
+	return out
+
+
+func _render_squad() -> void:
+	var collected := _collected_players()
+	var strength := PuckEconomy.squad_strength(_lineup_players())
+	_body.add_child(_label("Lineup %.1f   ·   chemistry %d%%   ·   income x%.2f" % [float(strength["rating"]), int(round(float(strength["chemistry"]) * 100.0)),
+		float(strength["mult"])], 22, INK))
+	_body.add_child(_label("%d players collected. Players pop up on the puck screen now and then: tap them before they skate off. Your best 20 make a lineup that multiplies your income (+2%% per point of lineup rating; chemistry adds more)." % collected.size(), 16, INK_DIM, true))
+	if _squad_slot >= 0:
+		_render_slot_picker(collected)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var auto := _button("Auto-fill best", _on_autofill, 18)
+	auto.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	auto.custom_minimum_size = Vector2(0, 60)
+	row.add_child(auto)
+	var clear := _button("Clear", _on_clear_lineup, 18)
+	clear.custom_minimum_size = Vector2(140, 60)
+	row.add_child(clear)
+	_body.add_child(row)
+	var players := _lineup_players()
+	var ids := _lineup_ids()
+	for i in range(PuckEconomy.SLOTS.size()):
+		if i == 0:
+			_body.add_child(_label("FORWARDS", 18, ACCENT))
+		elif i == 12:
+			_body.add_child(_label("DEFENCE", 18, ACCENT))
+		elif i == 18:
+			_body.add_child(_label("GOALIES", 18, ACCENT))
+		var p = players[i]
+		var text := "%s     — empty —" % String(PuckEconomy.SLOT_NAMES[i])
+		if p != null:
+			text = "%s     %s\n%s · %s · %d   →   %d here" % [String(PuckEconomy.SLOT_NAMES[i]), p.get_full_name(), String(p.nation), String(p.position),
+				int(round(float(p.current_ability))), int(round(PuckEconomy.slot_rating(p, i)))]
+		elif int(ids[i]) >= 0:
+			text = "%s     (retired)" % String(PuckEconomy.SLOT_NAMES[i])
+		var b := _row_button(text, 18)
+		b.custom_minimum_size = Vector2(0, 72 if p != null else 56)
+		b.pressed.connect(_on_pick_slot.bind(i))
+		_body.add_child(b)
+	_body.add_child(_label("COLLECTION", 18, ACCENT))
+	if collected.is_empty():
+		_body.add_child(_label("Nobody yet. Keep an eye on the puck.", 17, INK_DIM))
+	collected.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+	for p in collected.slice(0, mini(80, collected.size())):
+		var b := _row_button("%s   %s · %d · %d\n%s" % [p.get_full_name(), String(p.position), int(p.age), int(round(float(p.current_ability))), String(p.nation)], 17)
+		b.custom_minimum_size = Vector2(0, 66)
+		b.pressed.connect(_show_card.bind(p))
+		_body.add_child(b)
+
+
+func _render_slot_picker(collected: Array) -> void:
+	var slot := _squad_slot
+	_body.add_child(_label("Pick for %s" % String(PuckEconomy.SLOT_NAMES[slot]), 22, ACCENT))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	var back := _button("Back", _on_pick_slot.bind(-1), 18)
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.custom_minimum_size = Vector2(0, 60)
+	row.add_child(back)
+	var empty := _button("Leave empty", _on_assign.bind(slot, -1), 18)
+	empty.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	empty.custom_minimum_size = Vector2(0, 60)
+	row.add_child(empty)
+	_body.add_child(row)
+	var ids := _lineup_ids()
+	var ranked := collected.duplicate()
+	ranked.sort_custom(func(a, b) -> bool: return PuckEconomy.slot_rating(a, slot) > PuckEconomy.slot_rating(b, slot))
+	for p in ranked:
+		var where := ids.find(int(p.id))
+		var note := ("   (now %s)" % String(PuckEconomy.SLOT_NAMES[where])) if where >= 0 else ""
+		var b := _row_button("%s   %s · %d   →   %d here%s\n%s" % [p.get_full_name(), String(p.position), int(round(float(p.current_ability))),
+			int(round(PuckEconomy.slot_rating(p, slot))), note, String(p.nation)], 17)
+		b.custom_minimum_size = Vector2(0, 66)
+		b.pressed.connect(_on_assign.bind(slot, int(p.id)))
+		_body.add_child(b)
+
+
+func _on_pick_slot(slot: int) -> void:
+	_squad_slot = slot
+	_render_tab()
+	_scroll.scroll_vertical = 0
+
+
+## Puts a player in a slot; if he was in another slot, the two swap.
+func _on_assign(slot: int, id: int) -> void:
+	var ids := _lineup_ids()
+	if id >= 0:
+		var was := ids.find(id)
+		if was >= 0:
+			ids[was] = ids[slot]
+	ids[slot] = id
+	_ck["lineup"] = ids
+	_squad_slot = -1
+	_refresh_squad()
+	_render_tab()
+
+
+## Best player for each slot: goalies, then defence, centres, wings.
+func _on_autofill() -> void:
+	var ids: Array = []
+	ids.resize(PuckEconomy.SLOTS.size())
+	ids.fill(-1)
+	var used := {}
+	var collected := _collected_players()
+	for slot in [18, 19, 12, 13, 14, 15, 16, 17, 1, 4, 7, 10, 0, 2, 3, 5, 6, 8, 9, 11]:
+		var best = null
+		var best_r := 0.0
+		for p in collected:
+			if used.has(int(p.id)):
+				continue
+			var r := PuckEconomy.slot_rating(p, int(slot))
+			if r > best_r:
+				best_r = r
+				best = p
+		if best != null:
+			used[int(best.id)] = true
+			ids[int(slot)] = int(best.id)
+	_ck["lineup"] = ids
+	_refresh_squad()
+	_render_tab()
+
+
+func _on_clear_lineup() -> void:
+	_ck["lineup"] = []
+	_refresh_squad()
+	_render_tab()
+
 
 
 # ======================================================================= saving
@@ -1008,7 +1318,8 @@ func _merge_quick_save() -> void:
 	var quick: Dictionary = parsed
 	if float(quick.get("saved_at", 0.0)) <= float(_ck.get("saved_at", 0.0)):
 		return
-	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "anchor"]:
+	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "fast_anchor",
+			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult"]:
 		if quick.has(key):
 			_ck[key] = quick[key]
 

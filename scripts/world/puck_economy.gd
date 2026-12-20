@@ -3,18 +3,36 @@ extends RefCounted
 ## Puck Clicker: the economy behind the big puck. Everything lives in one dictionary,
 ## world_state["clicker"], so it saves with the world.
 ##
-## - Clicking the puck makes money and talent. Talent makes this year's class of
-##   15-year-olds better (it's spent when the year turns, then starts again).
+## - Clicking the puck makes money and talent. Talent keeps adding up and makes every new
+##   class of 15-year-olds better.
 ## - Store buildings make money every second, without limit (each one costs 15% more).
 ##   Your nation's income level also brings a bigger, slightly better class.
 ## - Upgrades double a building's output, power up clicks or talent; there's always a next one.
-## - The clock is real: 2 real hours are a game month, a real day is a game year.
+## - The clock is real: 2 real hours are a game month, a real day is a game year, and the
+##   year turns at 7 p.m. local, when every tournament of the year is played at once.
+## - Players pop up to be recruited while you watch; the best 20 you've collected make a
+##   lineup whose strength multiplies your income.
 ## - The puck of the day (by local date) shapes the class born that day (the nation ideal).
 
 const MONTH_SECONDS := 7200.0
 ## Testing clock: one game month a minute (a year in 12 minutes).
 const FAST_MONTH_SECONDS := 60.0
 const COST_GROWTH := 1.15
+## The year turns (and all the tournaments play) at this local hour.
+const TURN_HOUR := 19
+## A new career (or leaving the testing clock) gets at least this long before its first turn.
+const FIRST_TURN_GAP := 3.0 * 3600.0
+## Lineup: 4 forward lines, 3 defence pairs, 2 goalies.
+const SLOTS := ["LW", "C", "RW", "LW", "C", "RW", "LW", "C", "RW", "LW", "C", "RW", "LD", "RD", "LD", "RD", "LD", "RD", "G", "G"]
+const SLOT_NAMES := ["L1 LW", "L1 C", "L1 RW", "L2 LW", "L2 C", "L2 RW", "L3 LW", "L3 C", "L3 RW", "L4 LW", "L4 C", "L4 RW",
+	"D1 LD", "D1 RD", "D2 LD", "D2 RD", "D3 LD", "D3 RD", "Starter", "Backup"]
+## Income bonus: +2% per point of lineup rating (a full 70-rated lineup is x2.4), plus up to 20% more for chemistry.
+const SQUAD_PER_POINT := 0.02
+const SQUAD_CHEM := 0.20
+## Recruits: one pops up every so often while you're watching.
+const RECRUIT_MIN_WAIT := 35.0
+const RECRUIT_MAX_WAIT := 90.0
+const RECRUIT_LIFE := 9.0
 
 ## id, name, base cost, money per second, icon, blurb.
 const BUILDINGS := [
@@ -60,9 +78,11 @@ const NUMBER_WORDS := ["million", "billion", "trillion", "quadrillion", "quintil
 
 
 static func new_state(now: float) -> Dictionary:
-	return {"anchor": now, "months_done": 0, "fast": false, "money": 0.0, "earned": 0.0, "clicks": 0,
+	var state := {"months_done": 0, "fast": false, "money": 0.0, "earned": 0.0, "clicks": 0,
 		"talent": 0.0, "buildings": {}, "upgrades": {}, "buffs": [], "last_tick": now, "feed": [], "classes": [],
-		"saved_at": now}
+		"collection": [], "lineup": [], "squad_mult": 1.0, "saved_at": now}
+	reschedule(state, now)
+	return state
 
 
 # ======================================================================= the clock
@@ -71,22 +91,69 @@ static func month_seconds(state: Dictionary) -> float:
 	return FAST_MONTH_SECONDS if bool(state.get("fast", false)) else MONTH_SECONDS
 
 
+## The real-time schedule: from "seg_start" (when month "seg_index" began) the rest of that
+## game year is spread evenly up to "seg_turn" (a 7 p.m.); after that every month is 2 hours,
+## so every year ends at 7 p.m. local. The testing clock simply runs a month a minute.
+static func reschedule(state: Dictionary, now: float) -> void:
+	state["seg_start"] = now
+	state["seg_index"] = int(state.get("months_done", 0))
+	state["seg_turn"] = next_turn(now + FIRST_TURN_GAP)
+	state.erase("anchor")
+
+
+## The first 7 p.m. (local) at or after `after`.
+static func next_turn(after: float) -> float:
+	var bias := local_unix(after) - after
+	var local := after + bias
+	var turn := floor(local / 86400.0) * 86400.0 + float(TURN_HOUR) * 3600.0 - bias
+	while turn < after:
+		turn += 86400.0
+	return turn
+
+
+static func _boundary(state: Dictionary) -> int:
+	return (int(state.get("seg_index", 0)) / 12 + 1) * 12
+
+
 ## Game months that should have been played by now.
 static func months_due(state: Dictionary, now: float) -> int:
-	return maxi(0, int(floor((now - float(state.get("anchor", now))) / month_seconds(state))))
+	if bool(state.get("fast", false)):
+		return maxi(0, int(floor((now - float(state.get("fast_anchor", now))) / FAST_MONTH_SECONDS)))
+	if not state.has("seg_turn"):
+		reschedule(state, now)
+	var first := int(state.get("seg_index", 0))
+	var boundary := _boundary(state)
+	var start := float(state["seg_start"])
+	var turn := float(state["seg_turn"])
+	if now < turn:
+		var step := (turn - start) / float(boundary - first)
+		return first + clampi(int(floor((now - start) / step)), 0, boundary - first - 1)
+	return boundary + int(floor((now - turn) / MONTH_SECONDS))
 
 
 ## Real time (unix) when game month number `index` (0 = the first) is played.
 static func month_end_time(state: Dictionary, index: int) -> float:
-	return float(state.get("anchor", 0.0)) + float(index + 1) * month_seconds(state)
+	if bool(state.get("fast", false)):
+		return float(state.get("fast_anchor", 0.0)) + float(index + 1) * FAST_MONTH_SECONDS
+	if not state.has("seg_turn"):
+		reschedule(state, Time.get_unix_time_from_system())
+	var first := int(state.get("seg_index", 0))
+	var boundary := _boundary(state)
+	var start := float(state["seg_start"])
+	var turn := float(state["seg_turn"])
+	if index < boundary:
+		return start + (turn - start) * float(index - first + 1) / float(boundary - first)
+	var after := index - boundary
+	return turn + float(after / 12) * 86400.0 + float(after % 12 + 1) * MONTH_SECONDS
 
 
-## Switches the testing clock, keeping where you are in the current month.
+## Switches the testing clock. Turning it off puts you back on the 7 p.m. schedule.
 static func set_fast(state: Dictionary, fast: bool, now: float) -> void:
-	var done := float(state.get("months_done", 0))
-	var into := clampf((now - month_end_time(state, int(done) - 1)) / month_seconds(state), 0.0, 0.99)
 	state["fast"] = fast
-	state["anchor"] = now - (done + into) * month_seconds(state)
+	if fast:
+		state["fast_anchor"] = now - float(int(state.get("months_done", 0))) * FAST_MONTH_SECONDS
+	else:
+		reschedule(state, now)
 
 
 static func local_unix(unix: float) -> float:
@@ -160,12 +227,17 @@ static func building_cps(state: Dictionary, index: int) -> float:
 	return float(BUILDINGS[index]["cps"]) * float(owned(state, index)) * pow(2.0, float(tier(state, String(BUILDINGS[index]["id"]))))
 
 
-## Money per second from the store (no golden-puck boosts).
-static func base_cps(state: Dictionary) -> float:
+## Money per second from the store alone.
+static func store_cps(state: Dictionary) -> float:
 	var total := 0.0
 	for i in range(BUILDINGS.size()):
 		total += building_cps(state, i)
 	return total
+
+
+## Store income times your lineup's bonus (no golden-puck boosts).
+static func base_cps(state: Dictionary) -> float:
+	return store_cps(state) * float(state.get("squad_mult", 1.0))
 
 
 static func cps(state: Dictionary, now: float) -> float:
@@ -206,7 +278,7 @@ static func class_bonus(talent: float) -> float:
 
 ## Your hockey nation's size, from store income: 1 per x10 money per second.
 static func nation_level(state: Dictionary) -> float:
-	return log(1.0 + base_cps(state)) / log(10.0)
+	return log(1.0 + store_cps(state)) / log(10.0)
 
 
 static func intake_count_mult(state: Dictionary) -> float:
@@ -354,3 +426,47 @@ static func add_feed(state: Dictionary, when: String, text: String) -> void:
 	if feed.size() > FEED_SIZE:
 		feed = feed.slice(feed.size() - FEED_SIZE, feed.size())
 	state["feed"] = feed
+
+
+# ======================================================================= lineup
+
+## How well a player fits a lineup slot: his ability, less if he's out of position.
+static func slot_rating(p, slot: int) -> float:
+	if p == null:
+		return 0.0
+	var want := String(SLOTS[slot])
+	var pos := String(p.position)
+	var fit := 1.0
+	if want == "G" or pos == "G":
+		fit = 1.0 if want == pos else 0.2
+	elif (want in ["LD", "RD"]) != (pos in ["LD", "RD"]):
+		fit = 0.75
+	elif want != pos:
+		fit = 0.92
+	return float(p.current_ability) * fit
+
+
+## Lineup strength. `players` holds the slot's player (or null) for each of the 20 slots.
+## Returns {"rating", "chemistry", "filled", "mult"}.
+static func squad_strength(players: Array) -> Dictionary:
+	players = players.duplicate()
+	players.resize(SLOTS.size())
+	var total := 0.0
+	var filled := 0
+	for i in range(SLOTS.size()):
+		var p = players[i]
+		if p != null:
+			filled += 1
+			total += slot_rating(p, i)
+	var groups: Array = []
+	for line in range(4):
+		groups.append([players[line * 3], players[line * 3 + 1], players[line * 3 + 2]])
+	for pair in range(3):
+		groups.append([players[12 + pair * 2], players[13 + pair * 2]])
+	var chem := 0.0
+	for g in groups:
+		chem += LineChemistry.group(g)
+	chem /= float(groups.size())
+	var rating := total / float(SLOTS.size())
+	return {"rating": rating, "chemistry": chem, "filled": filled,
+		"mult": 1.0 + SQUAD_PER_POINT * rating * (1.0 + SQUAD_CHEM * chem)}
