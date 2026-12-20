@@ -42,8 +42,9 @@ Design rules that stay fixed are at the bottom.
   are still in the repo but unused.
 - Puck Clicker: all tournaments play in December (7 p.m.), so results land together; daylight-saving
   changes can shift tournament night by an hour for a day. Your collected lineup only boosts income
-  for now: it doesn't play games yet. Class talent is daily (+1.5 per x10); the +15 cap needs
-  about 10 trillion talent in a day, so it's a long-career goal. Needs balance testing on the phone.
+  for now: it doesn't play games yet. Talent is daily (+0.8 quality per x10, cap +8 at about
+  10 trillion a day); prospects (about 20/hour) are the way to more kids. Both need balance testing
+  on the phone: class sizes, how many Elite kids a day, and whether 9 seconds is long enough to tap.
 - Town camps run for every nation every month: check the month-advance speed on the phone.
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
 - Seasons recorded before v14 lack games played; chemistry estimates 30 games for them.

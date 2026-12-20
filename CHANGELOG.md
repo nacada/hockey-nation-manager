@@ -22,16 +22,23 @@ editor); "untested" means it passed static checks only.
   career's first year runs to the first 7 p.m. at least 3 hours away. The world keeps playing while
   the app is closed and catches up when you come back, with full store income for the time away.
   Menu has a testing clock (a month a minute); turning it off puts you back on the 7 p.m. schedule.
-- **Your classes: talent is daily.** Money and buildings stay. Talent builds up through the day and
-  resets at 7 p.m., when it goes into the new class of 15-year-olds: +1.5 quality per x10 of the
-  day's talent past 1,000, up to +15 (at 10 trillion, a long-career goal). Every building makes
-  talent each second (Backyard Rink 0.2/s up to World Cup Host 3,000/s), even while the app is
-  closed, and each building upgrade doubles its talent as well as its money. Each click adds talent
-  too: its base (doubled by coaching upgrades) plus half a second of your store's talent. Your
-  nation's size also brings a bigger, slightly better class. Under the puck: tonight's bonus, the
-  day's talent so far and talent per second.
-- **Recruits.** While you're on the screen, a player pops up on the puck now and then (portrait,
-  name, nation, position, rating) for 9 seconds: tap him to recruit him. Mostly ordinary players,
+- **Your classes: numbers and quality.** Money and buildings stay; talent is daily.
+  - **More kids: prospects.** While you play, kids from your own nation pop up over the puck in a
+    rarity frame: Common (70%), Good (22%), Top (7%), Elite (1%). Tap one before he skates off and he
+    joins your nation right away as a 15-year-old (Top and Elite kids get a full card reveal). About
+    20 an hour to start, up to 4x more as your nation grows and you build Minor Hockey Clubs and
+    Academies. Rarity sets his base roll; then he's scaled and boosted like the 7 p.m. class, gets a
+    hometown and the puck of the day's ideal. The normal class (sized by population, a bit bigger as
+    your store grows) still arrives at 7 p.m.
+  - **Better kids: talent.** Buildings make talent every second (Backyard Rink 0.2/s up to World Cup
+    Host 3,000/s, even while the app is closed; building upgrades double it) and clicks add more
+    (their base, doubled by coaching upgrades, plus half a second of store talent). The day's talent
+    lifts the quality of that day's prospects and the 7 p.m. class: +0.8 per x10 past 1,000, up to +8
+    (a nudge, not a transformation). It also makes Good, Top and Elite prospects likelier (at the
+    cap: about 18% Top, 3% Elite). Talent resets at 7 p.m. Your nation's size adds a little quality.
+  - Under the puck: today's quality bonus, talent and talent per second, and prospects unlocked today.
+- **Recruits.** While you're on the screen, a player from anywhere in the world pops up on the puck now and then (portrait,
+  name, nation, position, rating) for 9 seconds in an orange RECRUIT frame: tap him to recruit him for your squad. Mostly ordinary players,
   sometimes good ones, now and then a star. He drops straight into an open lineup spot in his position.
 - **Squad tab: lineup builder.** Recruits and your lineup stay (they age up with the world). Build 4 forward lines, 3 defence pairs and 2 goalies from the players
   you've collected: tap a slot and pick (players out of position count for less; picking someone

@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## - Money and buildings stay. Talent is daily: buildings make talent every second and clicks
 ##   add more; at 7 p.m. the day's talent goes into the new class of 15-year-olds and resets.
-##   The class bonus grows +1.5 per x10 of the day's talent, up to +15.
+##   The day's talent lifts the quality of that day's kids: +0.8 per x10, up to +8.
+## - Prospects from your nation pop up while you play: tap one to unlock him (rarity
+##   Common / Good / Top / Elite). That's how you get more kids; talent makes them better.
 ## - Store buildings make money every second, without limit (each one costs 15% more).
 ##   Your nation's income level also brings a bigger, slightly better class.
 ## - Upgrades double a building's output, power up clicks or talent; there's always a next one.
@@ -65,12 +67,21 @@ const IDEAL_BLURB := {
 	"Defense": "today's class defends better",
 	"Goaltending": "today's young goalies are better",
 }
-## Class bonus from the day's talent: +1.5 quality per x10 past 1,000, up to +15 (at 10 trillion).
+## Quality bonus from the day's talent: +0.8 per x10 past 1,000, up to +8 (at 10 trillion).
 const TALENT_BASE := 1000.0
-const CLASS_BONUS_PER_TENFOLD := 1.5
+const CLASS_BONUS_PER_TENFOLD := 0.8
 ## Each click also adds half a second of the store's talent.
 const CLICK_TALENT_SECONDS := 0.5
-const CLASS_BONUS_CAP := 15.0
+const CLASS_BONUS_CAP := 8.0
+## Prospects: rarity, base odds, how much each point of talent bonus raises the odds, and the
+## base roll (mean, spread) before the usual teenager scaling and bonuses.
+const PROSPECT_TIERS := ["Common", "Good", "Top", "Elite"]
+const PROSPECT_WEIGHTS := [70.0, 22.0, 7.0, 1.0]
+const PROSPECT_ODDS_BOOST := [0.0, 0.1, 0.2, 0.3]
+const PROSPECT_ROLL := [[45.0, 8.0], [62.0, 6.0], [76.0, 5.0], [90.0, 4.0]]
+## About 20 an hour to start (one every 3 minutes), up to 4x faster as the store grows.
+const PROSPECT_WAIT := 180.0
+const PROSPECT_LIFE := 9.0
 ## Golden puck: shows up every few minutes for a few seconds.
 const GOLDEN_MIN_WAIT := 150.0
 const GOLDEN_MAX_WAIT := 420.0
@@ -489,3 +500,32 @@ static func squad_strength(players: Array) -> Dictionary:
 	var rating := total / float(SLOTS.size())
 	return {"rating": rating, "chemistry": chem, "filled": filled,
 		"mult": 1.0 + SQUAD_PER_POINT * rating * (1.0 + SQUAD_CHEM * chem)}
+
+
+# ======================================================================= prospects
+
+## How much faster prospects pop up: nation size, Minor Hockey Clubs and Academies (1x-4x).
+static func prospect_rate(state: Dictionary) -> float:
+	return clampf(1.0 + 0.1 * nation_level(state) + 0.01 * float(owned(state, 2)) + 0.03 * float(owned(state, 6)), 1.0, 4.0)
+
+
+## Rolls a prospect's rarity (0-3); a big talent day makes the rare ones likelier.
+static func roll_prospect_tier(state: Dictionary, rng: RandomNumberGenerator) -> int:
+	var bonus := class_bonus(float(state.get("talent", 0.0)))
+	var weights: Array = []
+	var total := 0.0
+	for t in range(PROSPECT_TIERS.size()):
+		var w := float(PROSPECT_WEIGHTS[t]) * (1.0 + float(PROSPECT_ODDS_BOOST[t]) * bonus)
+		weights.append(w)
+		total += w
+	var roll := rng.randf() * total
+	for t in range(weights.size()):
+		roll -= float(weights[t])
+		if roll <= 0.0:
+			return t
+	return 0
+
+
+static func prospect_roll(tier: int, rng: RandomNumberGenerator) -> float:
+	var band: Array = PROSPECT_ROLL[clampi(tier, 0, PROSPECT_ROLL.size() - 1)]
+	return clampf(rng.randfn(float(band[0]), float(band[1])), 1.0, 100.0)

@@ -87,6 +87,17 @@ var _recruit_info: Label
 var _recruit_player = null
 var _recruit_left := 0.0
 var _recruit_wait := 20.0
+var _recruit_tag: Label
+# The same pop-up shows prospects from your own nation (kind "prospect").
+var _pop_kind := "recruit"
+var _pop_tier := 0
+var _prospect_wait := 45.0
+var _program := NationalProgram.new(randi())
+var _alumni: Dictionary = {}
+var _next_id := -1
+## Unlocked prospects live in the world save, which is written at most every few minutes.
+var _world_dirty := false
+var _full_timer := 0.0
 var _squad_slot := -1
 var _by_id: Dictionary = {}
 var _top_cache: Array = []
@@ -143,7 +154,10 @@ func _ready() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		_save_quick()
+		if _world_dirty and not _simming:
+			_save_full()
+		else:
+			_save_quick()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _card_view != null and _card_view.visible:
 			_card_view.visible = false
@@ -263,9 +277,9 @@ func _build() -> void:
 	rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rb.add_theme_constant_override("separation", 0)
 	_recruit.add_child(rb)
-	var tag := _centered(_label("RECRUIT!", 18, GOLD))
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rb.add_child(tag)
+	_recruit_tag = _centered(_label("RECRUIT!", 18, GOLD))
+	_recruit_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rb.add_child(_recruit_tag)
 	_recruit_portrait = TextureRect.new()
 	_recruit_portrait.custom_minimum_size = Vector2(0, 160)
 	_recruit_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -564,6 +578,10 @@ func _process(delta: float) -> void:
 	if _save_timer >= 20.0:
 		_save_timer = 0.0
 		_save_quick()
+	_full_timer += delta
+	if _world_dirty and _full_timer >= 180.0:
+		_full_timer = 0.0
+		_save_full()
 
 
 ## Plays every game month that's due (one now, or many after time away).
@@ -589,6 +607,8 @@ func _run_months() -> void:
 	# Time spent playing the months is earned on the next frame.
 	_by_id = {}
 	_top_cache = []
+	_alumni = {}
+	_next_id = -1
 	_refresh_squad()
 	_save_full()
 	_loading.visible = false
@@ -634,6 +654,7 @@ func _play_one_month() -> void:
 		_ck["classes"] = classes
 		# Talent is daily: a new day starts from zero.
 		_ck["talent"] = 0.0
+		_ck["prospects_today"] = 0
 		_ck.erase("intake")
 
 
@@ -724,8 +745,9 @@ func _refresh_live() -> void:
 	var turn_at := PuckEconomy.month_end_time(_ck, done + 12 - int(_world.get("month", 1)))
 	_next_label.text = "Next month in %s   ·   Tournament night in %s (%s)%s" % [PuckEconomy.duration_text(next_at - now),
 		PuckEconomy.duration_text(turn_at - now), PuckEconomy.clock_text(turn_at), "   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
-	_class_label.text = "Tonight's class: +%.1f quality   ·   %s talent today (+%s/s)" % [PuckEconomy.intake_quality(_ck),
-		PuckEconomy.number_text(float(_ck.get("talent", 0.0))), PuckEconomy.number_text(PuckEconomy.talent_rate(_ck))]
+	_class_label.text = "Today: +%.1f quality   ·   %s talent (+%s/s)   ·   %d prospects" % [PuckEconomy.intake_quality(_ck),
+		PuckEconomy.number_text(float(_ck.get("talent", 0.0))), PuckEconomy.number_text(PuckEconomy.talent_rate(_ck)),
+		int(_ck.get("prospects_today", 0))]
 	var level := PuckEconomy.nation_level(_ck)
 	_puck.rain_rate = level * 1.2
 	_puck.ice_level = level / 12.0
@@ -915,7 +937,7 @@ func _render_team() -> void:
 	var players: Array = []
 	if _team_group == "class":
 		players = _class_players()
-		_body.add_child(_label("Your newest 15-year-olds. The day's talent (store and clicks) and your nation's size make tonight's class better; the puck of the day shapes it.", 17, INK_DIM, true))
+		_body.add_child(_label("Your 15-year-olds: tonight's class plus every prospect you've unlocked. The day's talent and your nation's size make them better; the puck of the day shapes them.", 17, INK_DIM, true))
 	else:
 		var max_age := 20 if _team_group == "u20" else (18 if _team_group == "u18" else 99)
 		for p in _pool:
@@ -1045,12 +1067,36 @@ func _process_recruit(delta: float) -> void:
 			_recruit_player = null
 		return
 	_recruit_wait -= delta
-	if _recruit_wait > 0.0 or _card_view.visible:
+	_prospect_wait -= delta
+	if _card_view.visible:
+		return
+	if _prospect_wait <= 0.0:
+		_prospect_wait = _rng.randf_range(0.6, 1.4) * PuckEconomy.PROSPECT_WAIT / PuckEconomy.prospect_rate(_ck)
+		var tier := PuckEconomy.roll_prospect_tier(_ck, _rng)
+		var kid = _make_prospect(tier)
+		if kid != null:
+			_show_popup(kid, "prospect", tier)
+		return
+	if _recruit_wait > 0.0:
 		return
 	_recruit_wait = _rng.randf_range(PuckEconomy.RECRUIT_MIN_WAIT, PuckEconomy.RECRUIT_MAX_WAIT)
 	var p = _pick_recruit()
 	if p == null:
 		return
+	_show_popup(p, "recruit", 0)
+
+
+const TIER_COLORS := [Color(0.72, 0.76, 0.80), Color(0.52, 0.86, 0.58), Color(0.45, 0.70, 1.0), Color(1.0, 0.85, 0.35)]
+
+
+func _show_popup(p, kind: String, tier: int) -> void:
+	_pop_kind = kind
+	_pop_tier = tier
+	var frame: Color = TIER_COLORS[tier] if kind == "prospect" else ACCENT
+	_recruit.add_theme_stylebox_override("normal", _style(PANEL, frame, 4 if tier >= 2 else 3, 12, 6))
+	_recruit.add_theme_stylebox_override("hover", _style(PANEL, frame, 4 if tier >= 2 else 3, 12, 6))
+	_recruit_tag.text = ("%s PROSPECT!" % String(PuckEconomy.PROSPECT_TIERS[tier]).to_upper()) if kind == "prospect" else "RECRUIT!"
+	_recruit_tag.add_theme_color_override("font_color", frame)
 	_recruit_player = p
 	_recruit_portrait.texture = p.get_portrait()
 	_recruit_name.text = p.get_full_name()
@@ -1058,9 +1104,60 @@ func _process_recruit(delta: float) -> void:
 	var area := _puck.get_global_rect()
 	_recruit.position = Vector2(_rng.randf_range(area.position.x + 6.0, maxf(area.position.x + 10.0, area.end.x - 200.0)),
 		_rng.randf_range(area.position.y + 6.0, maxf(area.position.y + 10.0, area.end.y - 280.0)))
-	_recruit_left = PuckEconomy.RECRUIT_LIFE
+	_recruit_left = PuckEconomy.PROSPECT_LIFE if kind == "prospect" else PuckEconomy.RECRUIT_LIFE
 	_recruit.modulate.a = 1.0
 	_recruit.visible = true
+
+
+## A 15-year-old from your nation, built like the 7 p.m. class: rarity sets his base roll,
+## then the usual teenager scaling, your nation's bonuses, today's talent and his hometown.
+## He only joins your nation if you tap him.
+func _make_prospect(tier: int):
+	if _pool.is_empty() or _nation == "":
+		return null
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	if _alumni.is_empty():
+		_alumni = HockeyTowns.alumni(_pool)
+	var towns: Array = []
+	if not infra.is_empty():
+		towns = HockeyTowns.intake_weights(infra, _world.get("venues", {}), _nation, _alumni.get(_nation, {}))
+	var town: Dictionary = HockeyTowns.pick(towns, _rng, tier >= 2) if not towns.is_empty() else {}
+	var bonus := NationInfrastructure.quality_bonus(infra) + PuckEconomy.intake_quality(_ck) + float(town.get("bonus", 0.0))
+	var quality := clampi(int(round(PuckEconomy.prospect_roll(tier, _rng) * 0.62 + 4.0 + bonus)), 1, 100)
+	var p = _population._player_generator.generate_player_for_position_quality(_nation, _population._roll_country_position(), 15, quality)
+	if not town.is_empty():
+		p.set_hometown(String(town["city"]))
+	_program.shape_newgen(p, PuckEconomy.puck_of_day(_now()))
+	return p
+
+
+func _new_player_id() -> int:
+	if _next_id < 0:
+		var top := 0
+		for p in _pool:
+			top = maxi(top, int(p.id))
+		_next_id = top + 1
+	_next_id += 1
+	return _next_id - 1
+
+
+func _on_prospect(p) -> void:
+	p.id = _new_player_id()
+	_pool.append(p)
+	_by_id[int(p.id)] = p
+	_world_dirty = true
+	_ck["prospects_today"] = int(_ck.get("prospects_today", 0)) + 1
+	_ck["prospects_total"] = int(_ck.get("prospects_total", 0)) + 1
+	var rarity := String(PuckEconomy.PROSPECT_TIERS[_pop_tier])
+	var text := "%s prospect unlocked: %s (%s, %d)%s!" % [rarity, p.get_full_name(), String(p.position), int(round(float(p.current_ability))),
+		(" from " + String(p.hometown)) if String(p.hometown) != "" else ""]
+	PuckEconomy.add_feed(_ck, _when(), text)
+	_show_toast(text)
+	# Top and Elite kids get the full card reveal.
+	if _pop_tier >= 2:
+		_show_card(p)
+	elif _tab == "team":
+		_render_tab()
 
 
 ## Mostly ordinary players, sometimes good ones, now and then a star.
@@ -1098,6 +1195,9 @@ func _on_recruit() -> void:
 	_recruit.visible = false
 	_recruit_player = null
 	if p == null:
+		return
+	if _pop_kind == "prospect":
+		_on_prospect(p)
 		return
 	var collection: Array = _ck.get("collection", [])
 	collection.append(int(p.id))
@@ -1295,6 +1395,7 @@ func _save_full() -> void:
 	if _world.is_empty():
 		return
 	_ck["saved_at"] = _now()
+	_world_dirty = false
 	_saves.save_world(_save_path, _world, _pool, _countries, _save_name)
 	_save_quick()
 
@@ -1323,7 +1424,7 @@ func _merge_quick_save() -> void:
 	if float(quick.get("saved_at", 0.0)) <= float(_ck.get("saved_at", 0.0)):
 		return
 	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "fast_anchor",
-			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult", "talent_until"]:
+			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult", "talent_until", "prospects_today", "prospects_total"]:
 		if quick.has(key):
 			_ck[key] = quick[key]
 
