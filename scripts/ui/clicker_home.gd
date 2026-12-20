@@ -97,6 +97,9 @@ var _alumni: Dictionary = {}
 var _next_id := -1
 ## Unlocked prospects live in the world save, which is written at most every few minutes.
 var _world_dirty := false
+## Store tab: picking the town your buildings go into.
+var _town_pick := false
+var _town_label: Label
 var _full_timer := 0.0
 var _squad_slot := -1
 var _by_id: Dictionary = {}
@@ -528,6 +531,14 @@ func _enter_game() -> void:
 	_picker_root.visible = false
 	_game_root.visible = true
 	_nation_label.text = _nation
+	# Buildings bought before towns existed go into your biggest city.
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	if not infra.is_empty() and (infra.get("store_towns", {}) as Dictionary).is_empty():
+		var town := _build_town()
+		for i in range(PuckEconomy.BUILDINGS.size()):
+			var n := PuckEconomy.owned(_ck, i)
+			if n > 0 and town != "":
+				HockeyTowns.add_store(infra, town, String(PuckEconomy.BUILDINGS[i]["id"]), n)
 	_refresh_puck_texture(true)
 	_on_tab(_tab)
 	_refresh_live()
@@ -671,7 +682,59 @@ func _on_puck_tapped(at: Vector2) -> void:
 func _on_buy_building(index: int) -> void:
 	var n := _buy_amount if _buy_amount > 0 else PuckEconomy.affordable(_ck, index)
 	if PuckEconomy.buy_building(_ck, index, n) > 0:
+		# It goes into the town you're building in and lifts its rating.
+		var town := _build_town()
+		var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+		if town != "" and not infra.is_empty():
+			var before := _town_rating(town)
+			HockeyTowns.add_store(infra, town, String(PuckEconomy.BUILDINGS[index]["id"]), n)
+			_world_dirty = true
+			var after := _town_rating(town)
+			if int(after) > int(before):
+				_show_toast("%s: rating %d → %d" % [town, int(before), int(after)])
+			if _town_label != null and is_instance_valid(_town_label):
+				_town_label.text = _town_text(town)
 		_refresh_live()
+
+
+## The town your store buildings go into (your biggest city to start).
+func _build_town() -> String:
+	var town := String(_ck.get("build_town", ""))
+	if town != "":
+		return town
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	var list: Array = HockeyTowns.cities(infra, _nation) if not infra.is_empty() else []
+	if list.is_empty():
+		return ""
+	town = String(list[0]["city"])
+	_ck["build_town"] = town
+	return town
+
+
+func _town_rating(town: String) -> float:
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	if infra.is_empty():
+		return 0.0
+	if _alumni.is_empty():
+		_alumni = HockeyTowns.alumni(_pool)
+	return float(HockeyTowns.rating(infra, _world.get("venues", {}), _nation, town, _alumni.get(_nation, {}))["total"])
+
+
+func _town_text(town: String) -> String:
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	return "Building in: %s   ·   rating %d   ·   %d of your buildings" % [town, int(_town_rating(town)), HockeyTowns.store_total(infra, town)]
+
+
+func _on_town_pick(open: bool) -> void:
+	_town_pick = open
+	_render_tab()
+	_scroll.scroll_vertical = 0
+
+
+func _on_choose_town(town: String) -> void:
+	_ck["build_town"] = town
+	_town_pick = false
+	_render_tab()
 
 
 func _on_buy_mode(n: int) -> void:
@@ -819,6 +882,7 @@ func _render_tab() -> void:
 	_clear(_body)
 	_store_rows = []
 	_countdowns = []
+	_town_label = null
 	_up_flow = null
 	_up_info = null
 	_up_signature = ""
@@ -840,6 +904,21 @@ func _render_tab() -> void:
 
 
 func _render_store() -> void:
+	# Where your buildings go.
+	var town := _build_town()
+	if _town_pick:
+		_render_town_list(town)
+		return
+	if town != "":
+		var trow := HBoxContainer.new()
+		trow.add_theme_constant_override("separation", 6)
+		_town_label = _label(_town_text(town), 17, INK, true)
+		_town_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		trow.add_child(_town_label)
+		var change := _button("Change", _on_town_pick.bind(true), 17)
+		change.custom_minimum_size = Vector2(130, 56)
+		trow.add_child(change)
+		_body.add_child(trow)
 	var modes := HBoxContainer.new()
 	modes.add_theme_constant_override("separation", 6)
 	modes.add_child(_label("Buy", 20, INK_DIM))
@@ -876,6 +955,34 @@ func _render_store() -> void:
 		_body.add_child(row)
 		_store_rows.append({"index": i, "button": b, "count": count})
 	_refresh_store_live()
+
+
+## Your towns: tap one to build there. Better-rated towns send more of your top prospects
+## and give their kids a quality bonus.
+func _render_town_list(current: String) -> void:
+	_body.add_child(_label("Build in which town?", 24, ACCENT))
+	_body.add_child(_label("Every store building goes into the town you pick and raises its rating. Higher-rated towns produce more of your top prospects and give their kids +0.15 quality per rating point. The first Hockey Academy in a town opens its academy (+15), the first Training Centre its training centre (+8).", 16, INK_DIM, true))
+	var back := _button("Back to the store", _on_town_pick.bind(false), 18)
+	back.custom_minimum_size = Vector2(0, 60)
+	_body.add_child(back)
+	var infra: Dictionary = _cycle.infrastructure(_countries, _nation)
+	if infra.is_empty():
+		return
+	if _alumni.is_empty():
+		_alumni = HockeyTowns.alumni(_pool)
+	var weights: Array = HockeyTowns.intake_weights(infra, _world.get("venues", {}), _nation, _alumni.get(_nation, {}))
+	var elite: Dictionary = HockeyTowns.shares(weights, "elite_weight")
+	var list: Array = HockeyTowns.cities(infra, _nation)
+	for i in range(mini(40, list.size())):
+		var c: Dictionary = list[i]
+		var city := String(c["city"])
+		var r := _town_rating(city)
+		var mine := HockeyTowns.store_total(infra, city)
+		var b := _row_button("%s%s   ·   %s people\nRating %d   ·   %d%% of top prospects   ·   %d of your buildings" % [city, "   (building here)" if city == current else "",
+			PuckEconomy.number_text(float(c["pop"]) * 1000.0), int(r), int(round(float(elite.get(city, 0.0)) * 100.0)), mine], 17)
+		b.custom_minimum_size = Vector2(0, 70)
+		b.pressed.connect(_on_choose_town.bind(city))
+		_body.add_child(b)
 
 
 func _render_upgrades(ups: Array) -> void:
@@ -1427,7 +1534,8 @@ func _merge_quick_save() -> void:
 	if float(quick.get("saved_at", 0.0)) <= float(_ck.get("saved_at", 0.0)):
 		return
 	for key in ["money", "earned", "clicks", "talent", "buildings", "upgrades", "buffs", "last_tick", "fast", "fast_anchor",
-			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult", "talent_until", "prospects_today", "prospects_total"]:
+			"seg_start", "seg_index", "seg_turn", "collection", "lineup", "squad_mult", "talent_until", "prospects_today", "prospects_total",
+			"build_town"]:
 		if quick.has(key):
 			_ck[key] = quick[key]
 

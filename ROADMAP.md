@@ -15,7 +15,7 @@ Design rules that stay fixed are at the bottom.
    coach salaries vs budgets, prize money.
 
 ## Planned
-- **Clicker ideas**: let your collected lineup play exhibition games against national teams; watch your nation's tournament games live when they come up; achievements and
+- **Clicker ideas**: a town detail page (its kids, alumni, rating breakdown); let your collected lineup play exhibition games against national teams; watch your nation's tournament games live when they come up; achievements and
   a prestige reset; sim months on a thread so the puck never freezes; notifications before a
   tournament; more golden-puck effects; puck collection of past days.
 - **Names that follow looks**: a player from a minority background could draw his name from that culture (now names and looks are picked separately).

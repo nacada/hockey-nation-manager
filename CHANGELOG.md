@@ -37,6 +37,13 @@ editor); "untested" means it passed static checks only.
     (a nudge, not a transformation). It also makes Good, Top and Elite prospects likelier (at the
     cap: about 18% Top, 3% Elite). Talent resets at 7 p.m. Your nation's size adds a little quality.
   - Under the puck: today's quality bonus, talent and talent per second, and prospects unlocked today.
+- **Towns: you choose where to build.** The Store shows "Building in: [town]" with its rating; every
+  building you buy goes into that town (tap Change to pick another from your nation's cities: size,
+  rating, share of top prospects, your buildings there). Each kind of building raises the town's
+  rating (points x log2(1 + how many), up to +60 from the store); the first Hockey Academy in a town
+  opens its academy (+15) and the first Training Centre its training centre (+8). Higher-rated towns
+  produce more of your top prospects (in the 7 p.m. class and the pop-ups) and give their kids +0.15
+  quality per rating point; town camps get better too. Buildings from before go into your biggest city.
 - **Recruits.** While you're on the screen, one of your own nation's players (16 and up) pops up on the puck now and then (portrait,
   name, position, age, rating) for 9 seconds in an orange RECRUIT frame: tap him to recruit him for your squad. Mostly ordinary players,
   sometimes good ones, now and then one of your nation's top 25. He drops straight into an open lineup spot in his position.

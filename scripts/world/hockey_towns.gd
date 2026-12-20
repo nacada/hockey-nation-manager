@@ -15,6 +15,10 @@ extends RefCounted
 ##
 ## Built upgrades live in the nation's infrastructure state (saved):
 ##   state["towns"] = {city: {training: 0/1, academy: 0/1}}
+## Puck Clicker: every store building you buy goes into a town you pick and raises its
+## rating (diminishing: points x log2(1 + count) per kind, up to +60 in all). The first
+## Hockey Academy in a town also opens its academy, the first Training Centre its training centre.
+##   state["store_towns"] = {city: {building_id: count}}
 
 const BASE_RATING := 10.0
 const QUALITY_PER_POINT := 0.15
@@ -29,6 +33,10 @@ const UPGRADES := {
 		"needs_rink": true},
 }
 const UPGRADE_ORDER := ["training", "academy"]
+## Rating points per store building kind (times log2(1 + how many the town has)).
+const STORE_POINTS := {"backyard": 2.0, "tape": 1.0, "minor": 2.5, "coach": 3.0, "resurfacer": 2.0, "junior": 4.0,
+	"academy": 5.0, "arena": 4.0, "pro": 5.0, "centre": 6.0, "tv": 3.0, "host": 6.0}
+const STORE_POINTS_MAX := 60.0
 const RINK_TIERS := ["outdoor_rink", "indoor_rink", "complex", "small_arena", "big_arena", "massive_arena"]
 
 
@@ -38,6 +46,45 @@ static func towns(state: Dictionary) -> Dictionary:
 	if not state.has("towns"):
 		state["towns"] = {}
 	return state["towns"]
+
+
+## Store buildings in a town: {building_id: count}.
+static func store_counts(state: Dictionary, city: String) -> Dictionary:
+	return (state.get("store_towns", {}) as Dictionary).get(city, {})
+
+
+static func store_total(state: Dictionary, city: String) -> int:
+	var n := 0
+	for v in store_counts(state, city).values():
+		n += int(v)
+	return n
+
+
+## Rating points from the store buildings in a town.
+static func store_points(state: Dictionary, city: String) -> float:
+	var pts := 0.0
+	var counts := store_counts(state, city)
+	for id in counts.keys():
+		pts += float(STORE_POINTS.get(String(id), 1.0)) * log(1.0 + float(counts[id])) / log(2.0)
+	return minf(STORE_POINTS_MAX, pts)
+
+
+## Puts `n` store buildings of a kind into a town.
+static func add_store(state: Dictionary, city: String, id: String, n: int) -> void:
+	if not state.has("store_towns"):
+		state["store_towns"] = {}
+	var all: Dictionary = state["store_towns"]
+	if not all.has(city):
+		all[city] = {}
+	var counts: Dictionary = all[city]
+	counts[id] = int(counts.get(id, 0)) + n
+	var t := towns(state)
+	if not t.has(city):
+		t[city] = {}
+	if id == "academy":
+		t[city]["academy"] = 1
+	elif id == "centre":
+		t[city]["training"] = 1
 
 
 static func level(state: Dictionary, city: String, upgrade: String) -> int:
@@ -127,6 +174,9 @@ static func rating(state: Dictionary, registry: Dictionary, nation: String, city
 	for id in UPGRADE_ORDER:
 		if level(state, city, String(id)) > 0:
 			parts.append([String(UPGRADES[id]["name"]), float(UPGRADES[id]["rating"])])
+	var store := store_points(state, city)
+	if store >= 0.5:
+		parts.append(["Your store buildings (%d)" % store_total(state, city), store])
 	var total := 0.0
 	for p in parts:
 		total += float(p[1])
