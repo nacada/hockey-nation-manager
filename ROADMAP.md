@@ -4,7 +4,7 @@ What's next and what's been talked about. Move items to `CHANGELOG.md` when they
 Design rules that stay fixed are at the bottom.
 
 ## Next up
-0. **Puck Clicker phone test** (v18 is untested in Godot): month speed (a month sims on the main
+0. **Puck Clicker phone test** (world is now ~16,600 players: check new-career time, save size and month speed) (v18 is untested in Godot): month speed (a month sims on the main
    thread, so the puck freezes for a moment every 2 hours), catch-up time after days away, store
    balance, golden puck spawn spots, font sizes on the store rows.
 1. **Injuries**: from hits, blocked shots and fights; short and long term; injury-prone players.

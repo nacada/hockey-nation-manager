@@ -18,6 +18,10 @@ const DRAFT_MAX_AGE := 17
 const JUNIOR_IMPORTS := 2
 const NATURALIZE_SEASONS := 4
 const NATIONAL_SQUAD := 23
+## Nobody below this ability gets a league contract, even to fill a gap (as at the start).
+const MIN_LEAGUE_ABILITY := 46.0
+## Junior teams only draft 15-17 year olds at least this good.
+const MIN_DRAFT_ABILITY := 42.0
 
 var _rng: RandomNumberGenerator
 
@@ -228,6 +232,8 @@ func _junior_draft(free: Array, teams: Dictionary, seasons: Dictionary, sign: Ca
 			for p in free:
 				if String(p.current_league_id) != "" or int(p.age) > DRAFT_MAX_AGE or int(p.age) < 15:
 					continue
+				if float(p.current_ability) < MIN_DRAFT_ABILITY:
+					continue
 				if _open(t, String(p.position)) <= 0:
 					continue
 				var domestic := countries.has(String(p.nation))
@@ -261,6 +267,8 @@ func _best_offer(p, teams: Dictionary, level: Dictionary, strict: bool) -> Strin
 		if _open(t, String(p.position)) <= 0 or not _import_ok(t, p):
 			continue
 		var lv := float(level.get(lid, 50.0))
+		if ability < MIN_LEAGUE_ABILITY:
+			continue
 		if strict and ability < lv - 10.0:
 			continue
 		# One team per league: the one with the most room at his position.

@@ -61,6 +61,15 @@ editor); "untested" means it passed static checks only.
 - **Tabs:** Store, Squad, Team (best Senior / U20 / U18 players and your newest class, tap for the player
   card), World (next tournaments with real-time countdowns, your divisions, world ranking), News
   (results, medals, new classes) and Menu (save, testing clock, past classes).
+- **A realistic hockey world at the start (new careers).** The world had about 6,200 players for
+  9,150 league spots, so every player on Earth had a team and minnows like Bermuda started with AHL
+  players. Now hockey countries are about 2.5x bigger (the world is about 16,600 players) and fill the
+  leagues themselves; elite and top prospects come from hockey culture (a nation without one almost
+  never rolls them); and a nation's hockey strength caps how good its players start, so nations with
+  no federation top out around 45 ability. Nobody under 46 ability gets a league spot (at the start
+  or in the July market), and junior teams only draft kids of 42+. Minnows' players start with no
+  team at all until they develop or you build them up. Bigger world = bigger saves and slower months
+  on the phone: watch for it.
 - Old saves load and carry on as clicker careers.
 
 ## v17 (2026-12-18)

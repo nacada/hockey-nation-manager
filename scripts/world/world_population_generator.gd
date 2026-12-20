@@ -88,7 +88,9 @@ func estimate_player_pool_size(nation: String) -> int:
 	var estimate := float(base)
 	estimate += population_factor * 22.0
 	estimate += hockey_interest * 40.0
-	estimate += population_factor * hockey_interest * strength * 520.0
+	# Hockey countries carry the world's leagues (about 16,600 players in all, enough to
+	# fill the 9,150 league spots with players good enough to play in them).
+	estimate += population_factor * hockey_interest * strength * 5500.0
 	return max(base, int(round(estimate)))
 
 func generate_country_player_pool(nation: String, target_count: int = -1, age_min: int = 14, age_max: int = 38) -> Array:
@@ -187,9 +189,10 @@ func _roll_country_quality(nation: String) -> int:
 	var population_factor := float(profile["population_factor"])
 	var hockey_interest := float(profile["hockey_interest"])
 	var roll := _rng.randf()
-	var elite_cutoff := 0.002 + strength * 0.018
-	var top_cutoff := elite_cutoff + 0.02 + strength * 0.10
-	var core_cutoff := top_cutoff + 0.12 + strength * 0.24 + hockey_interest * 0.08
+	# Elite and top prospects come from hockey culture: a nation without one rarely rolls them.
+	var elite_cutoff := 0.02 * pow(strength, 1.5)
+	var top_cutoff := elite_cutoff + 0.12 * pow(strength, 1.2)
+	var core_cutoff := top_cutoff + 0.36 * strength + hockey_interest * 0.08
 	var mean := 0.0
 	var deviation := 0.0
 
@@ -206,4 +209,10 @@ func _roll_country_quality(nation: String) -> int:
 		mean = 24.0 + strength * 16.0 + hockey_interest * 3.0
 		deviation = 9.0 + population_factor * 3.0
 
-	return clampi(int(round(_rng.randfn(mean, deviation))), 0, 100)
+	var quality := _rng.randfn(mean, deviation)
+	# A nation's hockey strength caps how good its players can start: nations without a
+	# federation top out around 30 (about 45 ability), too weak for any league.
+	var ceiling := 22.0 + 78.0 * sqrt(clampf(strength, 0.0, 1.0))
+	if quality > ceiling:
+		quality = ceiling - _rng.randf() * 4.0
+	return clampi(int(round(quality)), 0, 100)

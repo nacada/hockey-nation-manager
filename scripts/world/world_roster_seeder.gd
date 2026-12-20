@@ -14,6 +14,8 @@ const DEFAULT_POSITION_TEMPLATE := {
 }
 const HIGH_RANK_LEAGUE_MAX_RANK := 10
 const ELITE_LEAGUE_MAX_RANK := 3
+## Nobody below this ability gets a league spot at the start (a team runs short instead).
+const SEED_MIN_ABILITY := 46.0
 
 var _league_database := LeagueDatabaseScript.new()
 
@@ -113,6 +115,8 @@ func _collect_candidates(available_players: Array, position: String, league: Dic
 	var candidates: Array = []
 	for player in available_players:
 		if player.position != position:
+			continue
+		if float(player.current_ability) < SEED_MIN_ABILITY:
 			continue
 		if bool(league.get("under_20_only", false)) and int(player.age) >= 20:
 			continue
