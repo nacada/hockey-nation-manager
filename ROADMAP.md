@@ -42,7 +42,8 @@ Design rules that stay fixed are at the bottom.
   are still in the repo but unused.
 - Puck Clicker: all tournaments play in December (7 p.m.), so results land together; daylight-saving
   changes can shift tournament night by an hour for a day. Your collected lineup only boosts income
-  for now: it doesn't play games yet.
+  for now: it doesn't play games yet. Store talent reaches the +15 class cap in the late game
+  (about 205,000 talent a day), after which clicks only add money; may want a higher cap later.
 - Town camps run for every nation every month: check the month-advance speed on the phone.
 - Lower-division sizes are cut into 6s, so a few nations start a tier off their real division.
 - Seasons recorded before v14 lack games played; chemistry estimates 30 games for them.

@@ -22,9 +22,13 @@ editor); "untested" means it passed static checks only.
   career's first year runs to the first 7 p.m. at least 3 hours away. The world keeps playing while
   the app is closed and catches up when you come back, with full store income for the time away.
   Menu has a testing clock (a month a minute); turning it off puts you back on the 7 p.m. schedule.
-- **Your classes.** Talent from clicking keeps adding up (it never resets) and makes every new class
-  of 15-year-olds better (+1.5 quality per doubling, up to +15); your nation's size (store income)
-  brings a bigger, slightly better class.
+- **Your classes.** Each night's class of 15-year-olds gets better with talent: +1.5 quality per
+  doubling past 200, up to +15. Talent from clicks lasts one day and resets at 7 p.m. Store
+  buildings add the same talent to every day's class for as long as you own them (Backyard Rink 2,
+  Stick & Tape 5, Minor Club 15, Skating Coach 40, Resurfacer 80, Junior Team 200, Academy 500,
+  Arena 1,000, Pro League 2,500, Training Centre 6,000, TV Deal 12,000, World Cup Host 30,000),
+  and each building upgrade doubles it, so that part stacks up. Your nation's size (store income)
+  also brings a bigger, slightly better class. The header shows tonight's talent: clicks + store.
 - **Recruits.** While you're on the screen, a player pops up on the puck now and then (portrait,
   name, nation, position, rating) for 9 seconds: tap him to recruit him. Mostly ordinary players,
   sometimes good ones, now and then a star. He drops straight into an open lineup spot in his position.

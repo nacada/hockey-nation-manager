@@ -626,9 +626,10 @@ func _play_one_month() -> void:
 			year + 1, kids.size(), String(intake.get("ideal", ideal)), bonus, best])
 		var classes: Array = _ck.get("classes", [])
 		classes.append({"year": year + 1, "ideal": String(intake.get("ideal", ideal)), "bonus": snappedf(bonus, 0.1),
-			"size": kids.size(), "talent": int(float(_ck.get("talent", 0.0)))})
+			"size": kids.size(), "talent": int(PuckEconomy.class_talent(_ck))})
 		_ck["classes"] = classes
-		# Talent keeps adding up: every class builds on all your clicking so far.
+		# Click talent lasts a day; the store's daily talent comes back tomorrow.
+		_ck["talent"] = 0.0
 		_ck.erase("intake")
 
 
@@ -719,9 +720,9 @@ func _refresh_live() -> void:
 	var turn_at := PuckEconomy.month_end_time(_ck, done + 12 - int(_world.get("month", 1)))
 	_next_label.text = "Next month in %s   ·   Tournament night in %s (%s)%s" % [PuckEconomy.duration_text(next_at - now),
 		PuckEconomy.duration_text(turn_at - now), PuckEconomy.clock_text(turn_at), "   ·   FAST CLOCK" if bool(_ck.get("fast", false)) else ""]
-	var talent := float(_ck.get("talent", 0.0))
-	_class_label.text = "Class of %d: +%.1f quality   ·   %s talent" % [int(_world.get("year", 2026)) + 1,
-		PuckEconomy.intake_quality(_ck), PuckEconomy.number_text(talent)]
+	_class_label.text = "Tonight's class: +%.1f quality   ·   talent %s (clicks %s + store %s)" % [PuckEconomy.intake_quality(_ck),
+		PuckEconomy.number_text(PuckEconomy.class_talent(_ck)), PuckEconomy.number_text(float(_ck.get("talent", 0.0))),
+		PuckEconomy.number_text(PuckEconomy.building_talent(_ck))]
 	var level := PuckEconomy.nation_level(_ck)
 	_puck.rain_rate = level * 1.2
 	_puck.ice_level = level / 12.0
@@ -772,9 +773,9 @@ func _refresh_store_live() -> void:
 			shown_locked += 1
 		b.visible = known or shown_locked <= 2
 		var title := String(def["name"]) if known else "???"
-		var each := float(def["cps"]) * pow(2.0, float(PuckEconomy.tier(_ck, String(def["id"]))))
-		b.text = "%s%s\n%s   ·   +%s/s each" % [title, ("   x%d" % n) if n > 1 else "", PuckEconomy.money_text(cost),
-			PuckEconomy.number_text(each)]
+		var boost := pow(2.0, float(PuckEconomy.tier(_ck, String(def["id"]))))
+		b.text = "%s%s\n%s\n+%s/s  ·  +%s talent a day, each" % [title, ("   x%d" % n) if n > 1 else "", PuckEconomy.money_text(cost),
+			PuckEconomy.number_text(float(def["cps"]) * boost), PuckEconomy.number_text(float(def["talent"]) * boost)]
 		b.icon = PuckArt.icon(String(def["icon"])) if known else null
 		(entry["count"] as Label).text = str(count) if count > 0 else ""
 		b.modulate = Color(1, 1, 1) if cost <= money else Color(0.6, 0.6, 0.65)
@@ -837,7 +838,7 @@ func _render_store() -> void:
 		var row := HBoxContainer.new()
 		var b := _row_button("", 19)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(0, 92)
+		b.custom_minimum_size = Vector2(0, 112)
 		b.expand_icon = true
 		b.add_theme_constant_override("icon_max_width", 84)
 		b.pressed.connect(_on_buy_building.bind(i))
@@ -911,7 +912,7 @@ func _render_team() -> void:
 	var players: Array = []
 	if _team_group == "class":
 		players = _class_players()
-		_body.add_child(_label("Your newest 15-year-olds. All your clicking so far and your nation's size make the next class better; the puck of the day it's born on shapes it.", 17, INK_DIM, true))
+		_body.add_child(_label("Your newest 15-year-olds. Today's clicks, your store's daily talent and your nation's size make tonight's class better; the puck of the day shapes it.", 17, INK_DIM, true))
 	else:
 		var max_age := 20 if _team_group == "u20" else (18 if _team_group == "u18" else 99)
 		for p in _pool:
