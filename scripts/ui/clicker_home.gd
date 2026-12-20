@@ -1100,7 +1100,7 @@ func _show_popup(p, kind: String, tier: int) -> void:
 	_recruit_player = p
 	_recruit_portrait.texture = p.get_portrait()
 	_recruit_name.text = p.get_full_name()
-	_recruit_info.text = "%s · %s · %d" % [String(p.nation).substr(0, 3).to_upper(), String(p.position), int(round(float(p.current_ability)))]
+	_recruit_info.text = "%s · %d · %d" % [String(p.position), int(p.age), int(round(float(p.current_ability)))]
 	var area := _puck.get_global_rect()
 	_recruit.position = Vector2(_rng.randf_range(area.position.x + 6.0, maxf(area.position.x + 10.0, area.end.x - 200.0)),
 		_rng.randf_range(area.position.y + 6.0, maxf(area.position.y + 10.0, area.end.y - 280.0)))
@@ -1165,8 +1165,9 @@ func _pick_recruit():
 	if _pool.is_empty():
 		return null
 	if _top_cache.is_empty():
+		# Your own nation's players only: it's your national pool.
 		for p in _pool:
-			if int(p.age) >= 16:
+			if int(p.age) >= 16 and p.sporting_nation() == _nation:
 				_top_cache.append(p)
 		_top_cache.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
 	if _top_cache.is_empty():
@@ -1178,7 +1179,7 @@ func _pick_recruit():
 		var roll := _rng.randf()
 		var p = null
 		if roll < 0.05:
-			p = _top_cache[_rng.randi_range(0, mini(100, _top_cache.size()) - 1)]
+			p = _top_cache[_rng.randi_range(0, mini(25, _top_cache.size()) - 1)]
 		elif roll < 0.30:
 			p = _top_cache[_rng.randi_range(0, maxi(1, _top_cache.size() / 4) - 1)]
 		else:
@@ -1203,7 +1204,8 @@ func _on_recruit() -> void:
 	collection.append(int(p.id))
 	_ck["collection"] = collection
 	_by_id[int(p.id)] = p
-	var text := "Recruited %s (%s, %s, %d)!" % [p.get_full_name(), String(p.nation), String(p.position), int(round(float(p.current_ability)))]
+	var text := "Recruited %s (%s, %d, %s)!" % [p.get_full_name(), String(p.position), int(round(float(p.current_ability))),
+		String(p.current_team_name) if String(p.current_team_name) != "" else "no team"]
 	# Straight into the lineup if there's an open spot in his position.
 	var ids := _lineup_ids()
 	for i in range(ids.size()):
@@ -1238,7 +1240,8 @@ func _lineup_ids() -> Array:
 func _lineup_players() -> Array:
 	var out: Array = []
 	for id in _lineup_ids():
-		out.append(_lookup(int(id)) if int(id) >= 0 else null)
+		var p = _lookup(int(id)) if int(id) >= 0 else null
+		out.append(p if p != null and p.sporting_nation() == _nation else null)
 	return out
 
 
@@ -1254,7 +1257,7 @@ func _collected_players() -> Array:
 	var out: Array = []
 	for id in _ck.get("collection", []):
 		var p = _lookup(int(id))
-		if p != null:
+		if p != null and p.sporting_nation() == _nation:
 			out.append(p)
 	return out
 
@@ -1264,7 +1267,7 @@ func _render_squad() -> void:
 	var strength := PuckEconomy.squad_strength(_lineup_players())
 	_body.add_child(_label("Lineup %.1f   ·   chemistry %d%%   ·   income x%.2f" % [float(strength["rating"]), int(round(float(strength["chemistry"]) * 100.0)),
 		float(strength["mult"])], 22, INK))
-	_body.add_child(_label("%d players collected. Players pop up on the puck screen now and then: tap them before they skate off. Your best 20 make a lineup that multiplies your income (+2%% per point of lineup rating; chemistry adds more)." % collected.size(), 16, INK_DIM, true))
+	_body.add_child(_label("%d of your nation's players collected. They pop up on the puck screen now and then: tap them before they skate off. Your best 20 make a lineup that multiplies your income (+2%% per point of lineup rating; chemistry adds more)." % collected.size(), 16, INK_DIM, true))
 	if _squad_slot >= 0:
 		_render_slot_picker(collected)
 		return
@@ -1290,7 +1293,7 @@ func _render_squad() -> void:
 		var p = players[i]
 		var text := "%s     — empty —" % String(PuckEconomy.SLOT_NAMES[i])
 		if p != null:
-			text = "%s     %s\n%s · %s · %d   →   %d here" % [String(PuckEconomy.SLOT_NAMES[i]), p.get_full_name(), String(p.nation), String(p.position),
+			text = "%s     %s\n%s · %s · %d   →   %d here" % [String(PuckEconomy.SLOT_NAMES[i]), p.get_full_name(), String(p.current_team_name), String(p.position),
 				int(round(float(p.current_ability))), int(round(PuckEconomy.slot_rating(p, i)))]
 		elif int(ids[i]) >= 0:
 			text = "%s     (retired)" % String(PuckEconomy.SLOT_NAMES[i])
@@ -1303,7 +1306,7 @@ func _render_squad() -> void:
 		_body.add_child(_label("Nobody yet. Keep an eye on the puck.", 17, INK_DIM))
 	collected.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
 	for p in collected.slice(0, mini(80, collected.size())):
-		var b := _row_button("%s   %s · %d · %d\n%s" % [p.get_full_name(), String(p.position), int(p.age), int(round(float(p.current_ability))), String(p.nation)], 17)
+		var b := _row_button("%s   %s · %d · %d\n%s" % [p.get_full_name(), String(p.position), int(p.age), int(round(float(p.current_ability))), String(p.current_team_name)], 17)
 		b.custom_minimum_size = Vector2(0, 66)
 		b.pressed.connect(_show_card.bind(p))
 		_body.add_child(b)
@@ -1330,7 +1333,7 @@ func _render_slot_picker(collected: Array) -> void:
 		var where := ids.find(int(p.id))
 		var note := ("   (now %s)" % String(PuckEconomy.SLOT_NAMES[where])) if where >= 0 else ""
 		var b := _row_button("%s   %s · %d   →   %d here%s\n%s" % [p.get_full_name(), String(p.position), int(round(float(p.current_ability))),
-			int(round(PuckEconomy.slot_rating(p, slot))), note, String(p.nation)], 17)
+			int(round(PuckEconomy.slot_rating(p, slot))), note, String(p.current_team_name)], 17)
 		b.custom_minimum_size = Vector2(0, 66)
 		b.pressed.connect(_on_assign.bind(slot, int(p.id)))
 		_body.add_child(b)

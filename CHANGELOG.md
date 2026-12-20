@@ -37,9 +37,9 @@ editor); "untested" means it passed static checks only.
     (a nudge, not a transformation). It also makes Good, Top and Elite prospects likelier (at the
     cap: about 18% Top, 3% Elite). Talent resets at 7 p.m. Your nation's size adds a little quality.
   - Under the puck: today's quality bonus, talent and talent per second, and prospects unlocked today.
-- **Recruits.** While you're on the screen, a player from anywhere in the world pops up on the puck now and then (portrait,
-  name, nation, position, rating) for 9 seconds in an orange RECRUIT frame: tap him to recruit him for your squad. Mostly ordinary players,
-  sometimes good ones, now and then a star. He drops straight into an open lineup spot in his position.
+- **Recruits.** While you're on the screen, one of your own nation's players (16 and up) pops up on the puck now and then (portrait,
+  name, position, age, rating) for 9 seconds in an orange RECRUIT frame: tap him to recruit him for your squad. Mostly ordinary players,
+  sometimes good ones, now and then one of your nation's top 25. He drops straight into an open lineup spot in his position.
 - **Squad tab: lineup builder.** Recruits and your lineup stay (they age up with the world). Build 4 forward lines, 3 defence pairs and 2 goalies from the players
   you've collected: tap a slot and pick (players out of position count for less; picking someone
   already in the lineup swaps them), or Auto-fill best. The lineup multiplies your income: +2% per
