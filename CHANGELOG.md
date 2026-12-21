@@ -90,8 +90,10 @@ editor); "untested" means it passed static checks only.
   for a moment during the biggest steps, which can't be split up yet.)
 - The random-nation card no longer shows the old camp budget and coaching numbers.
 - **Opens straight to the puck.** Launching the game loads your most recent save right away. On a new
-  install (no saves) the first screen is the Hockey Nation logo with a big New Game button (plus
-  Load a save and "More" for random nation, rosters and settings). In-game, Menu lists every save
+  install (no saves) the first screen is a mobile-game title screen: the rink scene playing behind
+  (the skater juggling his puck), a big chunky HOCKEY NATION logo, a big yellow play button for a new
+  game, and an icon bar along the bottom: Saves, Rosters, Home, Random nation, More (challenge,
+  history, settings, patch notes, feedback). In-game, Menu lists every save
   (tap one to switch; this career is saved first) and "New game / main menu" goes to the logo screen.
   A save that won't load shows a message and goes to the menu instead of getting stuck.
 - The version label now shows a build stamp (e.g. "v18 · Dec 21 14:15") so you can tell which copy

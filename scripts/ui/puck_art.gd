@@ -47,6 +47,12 @@ const ICONS := {
 		"SBwwRRwwwBSS", "SBBBBBBBBBSG", "SSSSSSSSSSSS", "..KK....KK.."],
 	"host": ["....BBBB....", "..BBGGBBBB..", ".BGGGGBBBBB.", ".BBGGBBBGGB.", "BBBBBBBGGGBB", "BBBGGBBBGGBB",
 		".BBGGGBBBBB.", ".BBBGBBBBBB.", "..BBBBBGGB..", "....BBBB...."],
+	"disk": ["BBBBBBBBBB..", "BBWWWWWWBB..", "BBWWWWWWBB..", "BBWWWWWWBB..", "BBBBBBBBBB..", "BBSSSSSSBB..",
+		"BBSSKSSSBB..", "BBSSKSSSBB..", "BBBBBBBBBB..", "............"],
+	"dice": ["............", ".WWWWWWWWW..", ".WKWWWWWKW..", ".WWWWWWWWW..", ".WWWWKWWWW..", ".WWWWWWWWW..",
+		".WKWWWWWKW..", ".WWWWWWWWW..", "............", "............"],
+	"gear": ["....SS......", ".S.SSSS.S...", "..SSSSSS....", ".SSSKKSSS...", "SSSKKKKSSS..", ".SSSKKSSS...",
+		"..SSSSSS....", ".S.SSSS.S...", "....SS......", "............"],
 	"star": [".....Y......", "....YYY.....", "....YYY.....", "YYYYYYYYYYY.", ".YYYYYYYYY..", "..YYYYYYY...",
 		"..YYY.YYY...", ".YYY...YYY..", ".YY.....YY..", "............"],
 }

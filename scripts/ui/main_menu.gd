@@ -33,6 +33,7 @@ var _history: Array = []
 var _back: Button
 var _crest: Control
 var _header: PanelContainer
+var _splash: Control
 var _title: Label
 var _body: VBoxContainer
 var _scroll: ScrollContainer
@@ -143,6 +144,8 @@ func _show(page: String, remember: bool = true) -> void:
 		c.queue_free()
 	_back.visible = page != "splash"
 	_header.visible = page != "splash"
+	if _splash != null:
+		_splash.visible = page == "splash"
 	_crest.visible = page == "root"
 	_title.visible = page != "root"
 	_scroll.scroll_vertical = 0
@@ -189,46 +192,136 @@ func _note() -> void:
 
 # ======================================================================= root
 
-## First screen: the logo and New Game (plus your saves and the full menu, if you want them).
+## First screen (styled like a mobile game's title screen): the rink scene playing behind a
+## big pixel logo, a big play button (New Game) and an icon bar along the bottom.
 func _render_splash() -> void:
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_theme_constant_override("separation", 18)
-	box.custom_minimum_size = Vector2(0, get_viewport_rect().size.y)
-	_body.add_child(box)
-	var logo := TextureRect.new()
-	logo.texture = PuckArt.puck("gold", "logo")
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(0, 340)
-	box.add_child(logo)
-	var title := _text("HOCKEY NATION", 64, INK)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
-	var sub := _text("Puck Clicker   ·   %s" % BuildInfo.label(), 28, ACCENT)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 40)
-	box.add_child(gap)
-	var buttons := MarginContainer.new()
-	for side in ["left", "right"]:
-		buttons.add_theme_constant_override("margin_" + String(side), 60)
-	box.add_child(buttons)
+	if _splash == null:
+		_build_splash()
+	_splash.visible = true
+
+
+func _build_splash() -> void:
+	_splash = Control.new()
+	_splash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_splash)
+	var rink := RinkScene.new()
+	rink.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rink.ice_at = 0.18
+	rink.feet_at = 0.66
+	rink.skater_x = 0.30
+	rink.pixel = 11.0
+	_splash.add_child(rink)
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
-	buttons.add_child(col)
-	var start := _flat_button("New Game", _start.bind({"mode": "standard"}), 40)
-	start.custom_minimum_size = Vector2(0, 120)
-	col.add_child(start)
-	if not _saves.is_empty():
-		var load_button := _flat_button("Load a save", _show.bind("load"), 28)
-		load_button.custom_minimum_size = Vector2(0, 90)
-		col.add_child(load_button)
-	var more := _flat_button("More: random nation, rosters, settings", _show.bind("root"), 22)
-	more.custom_minimum_size = Vector2(0, 80)
-	col.add_child(more)
+	col.set_anchors_preset(Control.PRESET_FULL_RECT)
+	col.add_theme_constant_override("separation", 0)
+	_splash.add_child(col)
+	var version := _text(BuildInfo.label(), 22, Color(0.1, 0.12, 0.16))
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var vm := MarginContainer.new()
+	vm.add_theme_constant_override("margin_right", 20)
+	vm.add_theme_constant_override("margin_top", 14)
+	vm.add_child(version)
+	col.add_child(vm)
+	# The logo: chunky letters with a thick black outline, tilted a little.
+	var logo_space := Control.new()
+	logo_space.custom_minimum_size = Vector2(0, 420)
+	col.add_child(logo_space)
+	var logo := VBoxContainer.new()
+	logo.add_theme_constant_override("separation", -30)
+	logo.rotation_degrees = -6.0
+	logo_space.add_child(logo)
+	for word in ["HOCKEY", "NATION"]:
+		var l := Label.new()
+		l.text = String(word)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", 128)
+		l.add_theme_color_override("font_color", Color(1, 1, 1))
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.07))
+		l.add_theme_constant_override("outline_size", 40)
+		l.add_theme_color_override("font_shadow_color", Color(0.05, 0.05, 0.07))
+		l.add_theme_constant_override("shadow_offset_x", 10)
+		l.add_theme_constant_override("shadow_offset_y", 12)
+		l.add_theme_constant_override("shadow_outline_size", 40)
+		logo.add_child(l)
+	logo_space.resized.connect(func() -> void:
+		logo.size = Vector2(logo_space.size.x, logo.get_combined_minimum_size().y)
+		logo.position = Vector2(0, (logo_space.size.y - logo.size.y) * 0.5)
+		logo.pivot_offset = logo.size * 0.5)
+	var sub := _text("PUCK CLICKER", 34, ACCENT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.07))
+	sub.add_theme_constant_override("outline_size", 14)
+	col.add_child(sub)
+	var grow := Control.new()
+	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(grow)
+	# The big yellow play button: New Game.
+	var play_row := CenterContainer.new()
+	col.add_child(play_row)
+	var play := Button.new()
+	play.custom_minimum_size = Vector2(320, 150)
+	var yellow := Color(0.96, 0.74, 0.18)
+	play.add_theme_stylebox_override("normal", _play_style(yellow))
+	play.add_theme_stylebox_override("hover", _play_style(yellow.lightened(0.08)))
+	play.add_theme_stylebox_override("pressed", _play_style(yellow.darkened(0.12)))
+	play.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	play.pressed.connect(_start.bind({"mode": "standard"}))
+	play_row.add_child(play)
+	var tri := Control.new()
+	tri.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tri.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tri.draw.connect(func() -> void:
+		var c := tri.size * 0.5 + Vector2(0, -4)
+		tri.draw_colored_polygon(PackedVector2Array([c + Vector2(-30, -42), c + Vector2(-30, 42), c + Vector2(44, 0)]), Color(1, 1, 1)))
+	play.add_child(tri)
+	var play_label := _text("NEW GAME", 24, Color(0.1, 0.12, 0.16))
+	play_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(play_label)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 50)
+	col.add_child(gap)
+	# Icon bar: Saves, Rosters, Home (here), Random nation, More.
+	var bar_bg := PanelContainer.new()
+	bar_bg.add_theme_stylebox_override("panel", _box(Color(0.07, 0.08, 0.10), Color(0.07, 0.08, 0.10), 0, 0, 0))
+	col.add_child(bar_bg)
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 4)
+	bar_bg.add_child(bar)
+	for item in [["disk", "Saves", "load"], ["minor", "Rosters", "roster"], ["home", "Home", ""], ["dice", "Random", "roll"], ["gear", "More", "root"]]:
+		var b := Button.new()
+		var home := String(item[0]) == "home"
+		b.icon = PuckArt.puck("gold", "logo") if home else PuckArt.icon(String(item[0]))
+		b.expand_icon = true
+		b.text = String(item[1])
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 150 if home else 130)
+		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_constant_override("icon_max_width", 72)
+		var fill := Color(0.30, 0.66, 0.92) if home else Color(0.12, 0.13, 0.16)
+		var edge := Color(0.95, 0.45, 0.45) if home else Color(0.12, 0.13, 0.16)
+		b.add_theme_stylebox_override("normal", _box(fill, edge, 3 if home else 0, 0, 10))
+		b.add_theme_stylebox_override("hover", _box(fill.lightened(0.08), edge, 3 if home else 0, 0, 10))
+		b.add_theme_stylebox_override("pressed", _box(fill.darkened(0.15), edge, 3 if home else 0, 0, 10))
+		b.add_theme_color_override("font_color", INK)
+		if not home:
+			b.pressed.connect(_show.bind(String(item[2])))
+		bar.add_child(b)
+	var bottom_pad := Control.new()
+	bottom_pad.custom_minimum_size = Vector2(0, 30)
+	col.add_child(bottom_pad)
+
+
+func _play_style(fill: Color) -> StyleBoxFlat:
+	var st := _box(fill, Color(1.0, 0.96, 0.85), 5, 14, 0)
+	st.shadow_color = Color(0.55, 0.30, 0.05)
+	st.shadow_size = 0
+	st.shadow_offset = Vector2(0, 12)
+	st.border_width_bottom = 14
+	st.border_color = Color(0.80, 0.45, 0.10)
+	return st
 
 
 func _render_root() -> void:
