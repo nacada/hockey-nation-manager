@@ -4,6 +4,11 @@ Newest first. The version (shown on the main menu) only changes when the owner s
 "new version"; smaller changes are added to the current version's entry. Builds are tested on the phone (Godot Android
 editor); "untested" means it passed static checks only.
 
+## v19 (2026-12-21)
+- Same game as the last v18 build (Puck Clicker, title screen, loading screen, bell-curve players,
+  7 p.m. tournament night), under a new version number so it can't be mixed up with older v18
+  copies on the phone. Includes the fix for "Cannot infer the type of turn" (puck_economy.gd line 122).
+
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.
 - **The puck.** Tap the big puck for money and talent. Light rays, ice chips, money popping up,
