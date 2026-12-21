@@ -95,6 +95,8 @@ func show_player(player) -> void:
 			float(player.contract_value_aav), int(player.contract_signed_year)]
 	else:
 		_contract_label.text = "No contract"
+	# Swipe anywhere on the card to scroll.
+	TouchScroll.pass_drags(self)
 
 
 # ------------------------------------------------------------------ layout
@@ -126,6 +128,7 @@ func _build() -> void:
 
 	# Everything else scrolls, so nothing ends up off-screen on small windows.
 	var scroll := ScrollContainer.new()
+	TouchScroll.setup(scroll)
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -411,6 +414,7 @@ func _build_info() -> void:
 	back.pressed.connect(func() -> void: _info.visible = false)
 	tabs.add_child(back)
 	_info_scroll = ScrollContainer.new()
+	TouchScroll.setup(_info_scroll)
 	_info_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_info_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(_info_scroll)

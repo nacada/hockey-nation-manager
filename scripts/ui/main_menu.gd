@@ -120,6 +120,7 @@ func _build() -> void:
 	bar.add_child(version)
 
 	_scroll = ScrollContainer.new()
+	TouchScroll.setup(_scroll)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.scroll_deadzone = 12
@@ -177,6 +178,7 @@ func _show(page: String, remember: bool = true) -> void:
 			_render_feedback()
 		"notes":
 			_render_notes()
+	TouchScroll.pass_drags(_body)
 
 
 func _on_back() -> void:

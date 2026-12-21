@@ -8,6 +8,10 @@ editor); "untested" means it passed static checks only.
 - Same game as the last v18 build (Puck Clicker, title screen, loading screen, bell-curve players,
   7 p.m. tournament night), under a new version number so it can't be mixed up with older v18
   copies on the phone. Includes the fix for "Cannot infer the type of turn" (puck_economy.gd line 122).
+- **Scrolling fixed.** Lists (store, squad, team, world, news, menu, nation picker, main menu pages,
+  player cards) now scroll by swiping anywhere on them: before, buttons and panels swallowed the
+  swipe so only the scrollbar worked. No scrollbar is shown any more. A swipe that scrolls the
+  list doesn't count as a tap, so you won't buy a building or start a nation by accident.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.

@@ -111,6 +111,9 @@ var _picker_list: VBoxContainer
 var _picker_query := ""
 var _picker_sort := "ranking"
 var _picker_rows: Array = []
+var _picker_scroll: ScrollContainer
+## Scroll positions when a button went down: a drag that scrolled isn't a tap.
+var _press_at := Vector2i.ZERO
 var _overlay_layer: CanvasLayer
 var _card_view: PlayerCardView
 var _loading: LoadingScreen
@@ -239,6 +242,7 @@ func _build() -> void:
 		tabs.add_child(b)
 		_tab_buttons[String(t[0])] = b
 	_scroll = ScrollContainer.new()
+	TouchScroll.setup(_scroll)
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.scroll_deadzone = 12
@@ -362,6 +366,8 @@ func _show_picker() -> void:
 	back.custom_minimum_size = Vector2(0, 56)
 	hb.add_child(back)
 	var scroll := ScrollContainer.new()
+	TouchScroll.setup(scroll)
+	_picker_scroll = scroll
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.scroll_deadzone = 12
@@ -420,9 +426,12 @@ func _render_picker_list() -> void:
 		var b := _row_button("#%d %s   ·   %s\n%s" % [int(r["rank"]), String(r["nation"]), String(r["division"]), String(info["name"])], 20)
 		b.pressed.connect(_start_career.bind(String(r["nation"])))
 		_picker_list.add_child(b)
+	_pass_drags(_picker_list)
 
 
 func _start_career(nation: String) -> void:
+	if _picker_root.visible and not _tap_ok():
+		return
 	_nation = nation
 	_picker_root.visible = false
 	_loading.set_title("Building your hockey world\nfor %s" % nation)
@@ -690,6 +699,8 @@ func _on_puck_tapped(at: Vector2) -> void:
 
 
 func _on_buy_building(index: int) -> void:
+	if not _tap_ok():
+		return
 	var n: int = _buy_amount if _buy_amount > 0 else PuckEconomy.affordable(_ck, index)
 	if PuckEconomy.buy_building(_ck, index, n) > 0:
 		# It goes into the town you're building in and lifts its rating.
@@ -742,6 +753,8 @@ func _on_town_pick(open: bool) -> void:
 
 
 func _on_choose_town(town: String) -> void:
+	if not _tap_ok():
+		return
 	_ck["build_town"] = town
 	_town_pick = false
 	_render_tab()
@@ -754,6 +767,8 @@ func _on_buy_mode(n: int) -> void:
 
 
 func _on_select_upgrade(key: String) -> void:
+	if not _tap_ok():
+		return
 	_selected_up = key
 	_render_upgrade_info()
 
@@ -911,6 +926,7 @@ func _render_tab() -> void:
 			_render_news()
 		_:
 			_render_menu()
+	_pass_drags(_body)
 
 
 func _render_store() -> void:
@@ -1014,7 +1030,42 @@ func _render_upgrades(ups: Array) -> void:
 		b.modulate = Color(1, 1, 1) if float(up["cost"]) <= money else Color(0.55, 0.55, 0.6)
 		b.pressed.connect(_on_select_upgrade.bind(String(up["key"])))
 		_up_flow.add_child(b)
+	_pass_drags(_up_flow)
 	_render_upgrade_info()
+
+
+## Lets a swipe that starts on a button scroll the list (buttons would swallow the drag), and
+## notes where the list was when a button went down so the swipe doesn't count as a tap.
+func _pass_drags(node: Node) -> void:
+	TouchScroll.pass_drags(node)
+	_watch_buttons(node)
+
+
+func _watch_buttons(node: Node) -> void:
+	for c in node.get_children():
+		if c is Control:
+			if c is BaseButton:
+				var bb := c as BaseButton
+				if not bb.button_down.is_connected(_on_any_button_down):
+					bb.button_down.connect(_on_any_button_down)
+		_watch_buttons(c)
+
+
+func _scroll_positions() -> Vector2i:
+	var picker := 0
+	if _picker_scroll != null and is_instance_valid(_picker_scroll):
+		picker = _picker_scroll.scroll_vertical
+	return Vector2i(_scroll.scroll_vertical, picker)
+
+
+func _on_any_button_down() -> void:
+	_press_at = _scroll_positions()
+
+
+## False if the list scrolled between pressing and letting go (it was a swipe).
+func _tap_ok() -> bool:
+	var now := _scroll_positions()
+	return absi(now.x - _press_at.x) < 10 and absi(now.y - _press_at.y) < 10
 
 
 func _render_upgrade_info() -> void:
@@ -1036,6 +1087,7 @@ func _render_upgrade_info() -> void:
 		buy.custom_minimum_size = Vector2(0, 64)
 		box.add_child(buy)
 		_up_info.add_child(panel)
+		_pass_drags(_up_info)
 		return
 	_selected_up = ""
 
@@ -1073,6 +1125,8 @@ func _render_team() -> void:
 
 
 func _on_team_group(g: String) -> void:
+	if not _tap_ok():
+		return
 	_team_group = g
 	_render_tab()
 
@@ -1198,6 +1252,8 @@ func _quit_to_menu() -> void:
 
 ## Saves this career and opens another one.
 func _on_load_other(path: String) -> void:
+	if not _tap_ok():
+		return
 	if _simming:
 		return
 	_save_full()
@@ -1490,6 +1546,8 @@ func _render_slot_picker(collected: Array) -> void:
 
 
 func _on_pick_slot(slot: int) -> void:
+	if not _tap_ok():
+		return
 	_squad_slot = slot
 	_render_tab()
 	_scroll.scroll_vertical = 0
@@ -1497,6 +1555,8 @@ func _on_pick_slot(slot: int) -> void:
 
 ## Puts a player in a slot; if he was in another slot, the two swap.
 func _on_assign(slot: int, id: int) -> void:
+	if not _tap_ok():
+		return
 	var ids := _lineup_ids()
 	if id >= 0:
 		var was := ids.find(id)
@@ -1611,6 +1671,8 @@ func _show_toast(text: String) -> void:
 
 
 func _show_card(p) -> void:
+	if not _tap_ok():
+		return
 	_card_view.show_player(p)
 	_card_view.visible = true
 
