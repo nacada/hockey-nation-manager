@@ -10,6 +10,7 @@ const WorldPopulationGeneratorScript = preload("res://scripts/world/world_popula
 const WorldCycleSimulatorScript = preload("res://scripts/world/world_cycle_simulator.gd")
 const WorldRosterSeederScript = preload("res://scripts/world/world_roster_seeder.gd")
 const MAIN_MENU_SCENE := "res://scenes/ui/main_menu.tscn"
+const GAME_SCENE := "res://scenes/ui/game_home.tscn"
 
 const BG := Color(0.05, 0.08, 0.13)
 const PANEL := Color(0.09, 0.13, 0.20)
@@ -483,7 +484,11 @@ func _load_career() -> void:
 	await get_tree().process_frame
 	var result: Dictionary = _saves.load_world(_save_path, _countries)
 	if result.is_empty():
+		# Don't get stuck on a broken save: say so, then go to the menu.
 		_set_loading("Could not load that save:\n%s" % _save_path, 0, 1)
+		await get_tree().create_timer(2.5).timeout
+		AppState.stay_on_menu = true
+		get_tree().change_scene_to_file(MAIN_MENU_SCENE)
 		return
 	_world = result.get("world_state", {})
 	_pool = result.get("player_pool", [])
@@ -1145,9 +1150,23 @@ func _render_menu() -> void:
 	var fast := _button("Testing clock: %s" % ("ON (a month a minute)" if bool(_ck.get("fast", false)) else "off (2 hours a month)"), _on_toggle_fast, 18)
 	fast.custom_minimum_size = Vector2(0, 70)
 	_body.add_child(fast)
-	var quit := _button("Save and go to the main menu", _quit_to_menu, 20)
+	var quit := _button("New game / main menu", _quit_to_menu, 20)
 	quit.custom_minimum_size = Vector2(0, 70)
 	_body.add_child(quit)
+	# Every save, most recent first: tap one to switch to it (this one is saved first).
+	_body.add_child(_label("SAVES", 18, ACCENT))
+	for sv in _saves.list_save_files():
+		var entry: Dictionary = sv
+		var path := String(entry.get("path", ""))
+		var current := path == _save_path
+		var year := int(entry.get("year", 0))
+		var b := _row_button("%s%s\n%s" % [String(entry.get("save_name", "Career")), "   (playing now)" if current else "",
+			("Year %d" % year) if year > 0 else "Older save"], 18)
+		b.custom_minimum_size = Vector2(0, 70)
+		b.disabled = current
+		if not current:
+			b.pressed.connect(_on_load_other.bind(path))
+		_body.add_child(b)
 	_body.add_child(_label("PAST CLASSES", 18, ACCENT))
 	var classes: Array = _ck.get("classes", [])
 	if classes.is_empty():
@@ -1172,7 +1191,18 @@ func _on_save_now() -> void:
 func _quit_to_menu() -> void:
 	if not _world.is_empty() and not _simming:
 		_save_full()
+	# Show the menu (otherwise it would open this save again).
+	AppState.stay_on_menu = true
 	get_tree().change_scene_to_file(MAIN_MENU_SCENE)
+
+
+## Saves this career and opens another one.
+func _on_load_other(path: String) -> void:
+	if _simming:
+		return
+	_save_full()
+	AppState.begin_load_game(path)
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 # ======================================================================= recruits and the lineup
@@ -1531,6 +1561,9 @@ func _save_quick() -> void:
 	if _ck.is_empty() or _save_path == "":
 		return
 	_ck["saved_at"] = _now()
+	# For the save list (read without opening the big save).
+	_ck["save_name"] = _save_name
+	_ck["year"] = int(_world.get("year", 2026))
 	var f := FileAccess.open(_quick_path(), FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(_ck))

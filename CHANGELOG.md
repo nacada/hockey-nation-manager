@@ -89,6 +89,12 @@ editor); "untested" means it passed static checks only.
   froze on the menu while the world was built, so it looked like nothing was happening. (He pauses
   for a moment during the biggest steps, which can't be split up yet.)
 - The random-nation card no longer shows the old camp budget and coaching numbers.
+- **Opens straight to the puck.** Launching the game loads your most recent save right away. On a new
+  install (no saves) the first screen is the Hockey Nation logo with a big New Game button (plus
+  Load a save and "More" for random nation, rosters and settings). In-game, Menu lists every save
+  (tap one to switch; this career is saved first) and "New game / main menu" goes to the logo screen.
+  A save that won't load shows a message and goes to the menu instead of getting stuck.
+- Fixed: "Cannot infer the type of turn" (line 122 of puck_economy.gd) when picking a nation.
 - Old saves load and carry on as clicker careers.
 
 ## v17 (2026-12-18)

@@ -119,7 +119,7 @@ static func reschedule(state: Dictionary, now: float) -> void:
 static func next_turn(after: float) -> float:
 	var bias := local_unix(after) - after
 	var local := after + bias
-	var turn := floor(local / 86400.0) * 86400.0 + float(TURN_HOUR) * 3600.0 - bias
+	var turn: float = floorf(local / 86400.0) * 86400.0 + float(TURN_HOUR) * 3600.0 - bias
 	while turn < after:
 		turn += 86400.0
 	return turn

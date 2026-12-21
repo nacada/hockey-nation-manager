@@ -18,6 +18,9 @@ var pending_boot_mode: String = ""
 ## New careers: {"mode": "standard" | "random" | "challenge", "tier": 0-5, "roster": path or ""}.
 var new_game_options: Dictionary = {}
 var settings: Dictionary = {}
+## The game opens straight into your most recent save; set this to show the menu instead
+## (when you choose New game or the menu from inside a career).
+var stay_on_menu := false
 
 
 func _ready() -> void:

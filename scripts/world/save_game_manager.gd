@@ -81,6 +81,34 @@ func read_save_file(path: String) -> Dictionary:
 		return parsed
 	return {}
 
+## Save files only, newest first, without opening them: [{path, modified_unix, save_name, year}].
+## Name and year come from the small clicker quick save next to each save, if there is one.
+func list_save_files() -> Array:
+	var out: Array = []
+	var dir: DirAccess = DirAccess.open("user://saves")
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	while true:
+		var entry: String = dir.get_next()
+		if entry == "":
+			break
+		if dir.current_is_dir() or not entry.to_lower().ends_with(".json"):
+			continue
+		var path := "user://saves/" + entry
+		var info := {"path": path, "modified_unix": FileAccess.get_modified_time(path), "save_name": entry.get_basename(), "year": 0}
+		var quick := path.get_basename() + ".clk"
+		if FileAccess.file_exists(quick):
+			var parsed = JSON.parse_string(FileAccess.get_file_as_string(quick))
+			if parsed is Dictionary:
+				info["save_name"] = String((parsed as Dictionary).get("save_name", info["save_name"]))
+				info["year"] = int((parsed as Dictionary).get("year", 0))
+		out.append(info)
+	dir.list_dir_end()
+	out.sort_custom(func(a, b) -> bool: return int(a["modified_unix"]) > int(b["modified_unix"]))
+	return out
+
+
 func list_save_summaries() -> Array[Dictionary]:
 	var summaries: Array[Dictionary] = []
 	var dir: DirAccess = DirAccess.open("user://saves")

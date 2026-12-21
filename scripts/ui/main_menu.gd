@@ -32,6 +32,7 @@ var _page := "root"
 var _history: Array = []
 var _back: Button
 var _crest: Control
+var _header: PanelContainer
 var _title: Label
 var _body: VBoxContainer
 var _scroll: ScrollContainer
@@ -54,10 +55,21 @@ var _rolled: Dictionary = {}
 
 func _ready() -> void:
 	AppState.apply_settings()
-	_build()
+	# With a save around, go straight back to the puck (the newest file, without opening them all).
+	var files: Array = _save_manager.list_save_files()
+	if not AppState.stay_on_menu and not files.is_empty():
+		var bg := ColorRect.new()
+		bg.color = BG
+		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(bg)
+		AppState.begin_load_game(String(files[0]["path"]))
+		get_tree().change_scene_to_file.call_deferred(GAME_HOME_SCENE)
+		return
+	AppState.stay_on_menu = false
 	_saves = _save_manager.list_save_summaries()
 	_saves.sort_custom(func(a, b) -> bool: return int(a.get("modified_unix", 0)) > int(b.get("modified_unix", 0)))
-	_show("root")
+	_build()
+	_show("splash")
 
 
 # ======================================================================= layout
@@ -76,6 +88,7 @@ func _build() -> void:
 	header.add_theme_stylebox_override("panel", _box(HEADER, HEADER, 0, 0, 16))
 	header.custom_minimum_size = Vector2(0, 150)
 	root.add_child(header)
+	_header = header
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 12)
 	header.add_child(bar)
@@ -128,13 +141,16 @@ func _show(page: String, remember: bool = true) -> void:
 	_armed = ""
 	for c in _body.get_children():
 		c.queue_free()
-	_back.visible = page != "root"
+	_back.visible = page != "splash"
+	_header.visible = page != "splash"
 	_crest.visible = page == "root"
 	_title.visible = page != "root"
 	_scroll.scroll_vertical = 0
 	match page:
-		"root":
+		"splash":
 			_history.clear()
+			_render_splash()
+		"root":
 			_render_root()
 		"new":
 			_render_new()
@@ -161,7 +177,7 @@ func _show(page: String, remember: bool = true) -> void:
 
 
 func _on_back() -> void:
-	var to := "root" if _history.is_empty() else String(_history.pop_back())
+	var to := "splash" if _history.is_empty() else String(_history.pop_back())
 	_show(to, false)
 
 
@@ -172,6 +188,48 @@ func _note() -> void:
 
 
 # ======================================================================= root
+
+## First screen: the logo and New Game (plus your saves and the full menu, if you want them).
+func _render_splash() -> void:
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+	box.custom_minimum_size = Vector2(0, get_viewport_rect().size.y)
+	_body.add_child(box)
+	var logo := TextureRect.new()
+	logo.texture = PuckArt.puck("gold", "logo")
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(0, 340)
+	box.add_child(logo)
+	var title := _text("HOCKEY NATION", 64, INK)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var sub := _text("Puck Clicker   ·   %s" % String(ProjectSettings.get_setting("application/config/version", "")), 28, ACCENT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 40)
+	box.add_child(gap)
+	var buttons := MarginContainer.new()
+	for side in ["left", "right"]:
+		buttons.add_theme_constant_override("margin_" + String(side), 60)
+	box.add_child(buttons)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 16)
+	buttons.add_child(col)
+	var start := _flat_button("New Game", _start.bind({"mode": "standard"}), 40)
+	start.custom_minimum_size = Vector2(0, 120)
+	col.add_child(start)
+	if not _saves.is_empty():
+		var load_button := _flat_button("Load a save", _show.bind("load"), 28)
+		load_button.custom_minimum_size = Vector2(0, 90)
+		col.add_child(load_button)
+	var more := _flat_button("More: random nation, rosters, settings", _show.bind("root"), 22)
+	more.custom_minimum_size = Vector2(0, 80)
+	col.add_child(more)
+
 
 func _render_root() -> void:
 	var latest := "Play your latest career" if _saves.is_empty() else "Continue %s" % String(_saves[0].get("save_name", ""))
