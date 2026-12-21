@@ -257,8 +257,8 @@ func _render_roll() -> void:
 		return
 	var r := _rolled
 	var level := int(r["level"])
-	var sub := "#%d in the world   ·   %s\n%s: %s\nCamp budget $%.2fM   ·   coaching %d%%" % [int(r["rank"]), String(r["division"]),
-		String(TIERS[level][0]), String(TIERS[level][1]), float(r["budget"]), int(round(float(r["coaching"]) * 100.0))]
+	var sub := "#%d in the world   ·   %s\n%s: %s" % [int(r["rank"]), String(r["division"]),
+		String(TIERS[level][0]), String(TIERS[level][1])]
 	_body.add_child(_tile(String(r["nation"]), sub, Callable(), 420.0, 64))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)

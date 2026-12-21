@@ -82,6 +82,13 @@ editor); "untested" means it passed static checks only.
     the top end is a breakout, below zero a slump, instead of fixed 4% chances.
   - **Badges:** once a year each player gains a bell-curved number of badges: about 1.8 a year with
     none, 0.6 with four levels, 0.3 with eight (replaces the monthly badge chance).
+- **Loading screen.** Starting, loading and catching up now show a pixel-art player skating down the
+  ice (boards, lines and ads sliding past) while juggling a puck on his blade, with a status line
+  ("Scouting players: Canada", "Seeding leagues and signing contracts"...), an overall bar, a bar
+  for the current step and rotating tips. It appears the moment you tap Start: before, the screen
+  froze on the menu while the world was built, so it looked like nothing was happening. (He pauses
+  for a moment during the biggest steps, which can't be split up yet.)
+- The random-nation card no longer shows the old camp budget and coaching numbers.
 - Old saves load and carry on as clicker careers.
 
 ## v17 (2026-12-18)

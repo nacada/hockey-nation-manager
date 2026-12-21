@@ -112,9 +112,8 @@ var _picker_sort := "ranking"
 var _picker_rows: Array = []
 var _overlay_layer: CanvasLayer
 var _card_view: PlayerCardView
-var _loading: PanelContainer
-var _loading_label: Label
-var _loading_bar: ProgressBar
+var _loading: LoadingScreen
+var _yield_at := 0
 var _toast: Label
 var _toast_left := 0.0
 
@@ -313,20 +312,8 @@ func _build() -> void:
 	_card_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_card_view.close_requested.connect(func() -> void: _card_view.visible = false)
 	_overlay_layer.add_child(_card_view)
-	_loading = PanelContainer.new()
-	_loading.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_loading.add_theme_stylebox_override("panel", _style(Color(BG, 0.96), BG, 0, 0, 40))
+	_loading = LoadingScreen.new()
 	_loading.visible = false
-	var lb := VBoxContainer.new()
-	lb.alignment = BoxContainer.ALIGNMENT_CENTER
-	lb.add_theme_constant_override("separation", 14)
-	_loading.add_child(lb)
-	_loading_label = _centered(_label("", 24, INK))
-	_loading_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lb.add_child(_loading_label)
-	_loading_bar = ProgressBar.new()
-	_loading_bar.custom_minimum_size = Vector2(0, 26)
-	lb.add_child(_loading_bar)
 	_overlay_layer.add_child(_loading)
 	_toast = _centered(_label("", 22, INK))
 	_toast.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -437,30 +424,38 @@ func _render_picker_list() -> void:
 func _start_career(nation: String) -> void:
 	_nation = nation
 	_picker_root.visible = false
+	_loading.set_title("Building your hockey world\nfor %s" % nation)
 	_loading.visible = true
+	# Draw the loading screen before the heavy lifting starts.
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var countries: Array[String] = _countries.list_countries()
-	var total := countries.size() + 3
+	var total := countries.size() + 6
 	var step := 0
 	_pool = []
 	for country_name in countries:
 		step += 1
-		if step % 4 == 0:
-			_set_loading("Scouting the hockey world: %s" % country_name, step, total)
+		if _breathe():
+			_set_loading("Scouting players: %s" % country_name, step, total, float(step) / float(countries.size()))
 			await get_tree().process_frame
 		_pool.append_array(_population.generate_country_player_pool(country_name))
-	_set_loading("Building youth programs", step + 1, total)
+	_set_loading("Building youth programs (%d players so far)" % _pool.size(), step + 1, total, 0.0)
 	await get_tree().process_frame
 	_cycle.ensure_youth_teams(_pool, _countries)
 	_world = _cycle.create_world_state(2026, 1)
 	_world["managed_nation"] = _nation
 	LineChemistry.refresh(_world, _pool)
-	_set_loading("Seeding leagues and signing contracts", step + 2, total)
+	_set_loading("Creating the calendar and line chemistry", step + 2, total, 0.0)
+	await get_tree().process_frame
+	_set_loading("Seeding leagues and signing contracts", step + 3, total, 0.0)
 	await get_tree().process_frame
 	_cycle.set_country_database(_countries)
 	if _boot_roster != "":
 		RosterPack.apply(RosterPack.read(_boot_roster), _cycle, _world, _pool)
 	_cycle.initialize_contracts_for_world(_pool, int(_world.get("year", 2026)), _countries, _seeder)
 	# Remember every nation's leagues at the start (rinks and leagues move birth curves from here).
+	_set_loading("Opening the rinks and leagues", step + 4, total, 0.0)
+	await get_tree().process_frame
 	_cycle.venues(_world, _pool, _countries)
 	for n in _countries.list_countries():
 		_cycle.curve_shift(_countries, String(n))
@@ -470,17 +465,21 @@ func _start_career(nation: String) -> void:
 	_world["clicker"] = PuckEconomy.new_state(now)
 	_ck = _world["clicker"]
 	PuckEconomy.add_feed(_ck, _when(), "%s's hockey nation is born. Tap the puck!" % _nation)
-	_set_loading("Saving your career", total, total)
+	_set_loading("Saving your career (%d players)" % _pool.size(), total - 1, total, 0.0)
 	await get_tree().process_frame
 	_save_name = "%s %d" % [_nation, int(_world.get("year", 2026))]
 	_save_full()
+	_set_loading("Faceoff!", total, total, 1.0)
+	await get_tree().process_frame
 	_loading.visible = false
 	_enter_game()
 
 
 func _load_career() -> void:
+	_loading.set_title("Loading your career")
 	_loading.visible = true
-	_set_loading("Loading your career", 1, 2)
+	_set_loading("Reading the save file", 1, 3, 0.0)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	var result: Dictionary = _saves.load_world(_save_path, _countries)
 	if result.is_empty():
@@ -607,12 +606,13 @@ func _run_months() -> void:
 	var start := int(_ck.get("months_done", 0))
 	var total := due - start
 	if total > 1:
+		_loading.set_title("Catching up on the world")
 		_loading.visible = true
 	while int(_ck.get("months_done", 0)) < due:
 		var done := int(_ck.get("months_done", 0))
 		var label := "%s %d" % [MONTH_NAMES[int(_world.get("month", 1))], int(_world.get("year", 2026))]
 		if total > 1:
-			_set_loading("Catching up on the world: %s\n(%d of %d months)" % [label, done - start + 1, total], done - start, total)
+			_set_loading("Playing %s   (%d of %d months)" % [label, done - start + 1, total], done - start, total, 0.0)
 		else:
 			_show_toast("Playing %s..." % label)
 		await get_tree().process_frame
@@ -1582,10 +1582,17 @@ func _show_card(p) -> void:
 	_card_view.visible = true
 
 
-func _set_loading(text: String, step: int, total: int) -> void:
-	_loading_label.text = text
-	_loading_bar.max_value = float(maxi(1, total))
-	_loading_bar.value = float(step)
+func _set_loading(text: String, step: int, total: int, sub: float = -1.0) -> void:
+	_loading.set_progress(float(step) / float(maxi(1, total)), text, sub)
+
+
+## Lets the loading screen draw a frame if we've been busy for a while (keeps him skating).
+func _breathe() -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _yield_at < 60:
+		return false
+	_yield_at = now
+	return true
 
 
 func _row_button(text: String, font_size: int) -> Button:
