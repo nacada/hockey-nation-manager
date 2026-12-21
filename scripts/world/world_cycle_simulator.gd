@@ -344,6 +344,18 @@ static func due_tournaments(world_state: Dictionary, year: int, month: int) -> A
 	return out
 
 
+## How far a nation's rinks and leagues have moved its birth curve since the start.
+## The league count at the start is remembered in its infrastructure the first time.
+func curve_shift(country_database, nation: String) -> Dictionary:
+	var infra: Dictionary = infrastructure(country_database, nation)
+	if infra.is_empty() or _world_ref.is_empty():
+		return PlayerTuning.footprint(0, 0, 0, 0)
+	var leagues := LeagueSystem.followed(_world_ref.get("venues", {}), nation).size()
+	if not infra.has("base_leagues"):
+		infra["base_leagues"] = leagues
+	return PlayerTuning.footprint(NationInfrastructure.rinks(infra), NationInfrastructure.base_rinks(infra), leagues, int(infra["base_leagues"]))
+
+
 ## Puck Clicker careers keep their economy in world_state["clicker"].
 static func is_clicker(world_state: Dictionary) -> bool:
 	return not (world_state.get("clicker", {}) as Dictionary).is_empty()
@@ -1273,13 +1285,15 @@ func _process_retirements_and_intake(player_pool: Array, country_database) -> Di
 			if String(clicker_intake.get("ideal", "")) != "":
 				ideal = String(clicker_intake["ideal"])
 		var count := maxi(1, int(round(float(_population.estimate_player_pool_size(nation)) / 16.0 * _rng.randf_range(0.8, 1.2) * NationInfrastructure.intake_multiplier(infra) * count_mult)))
-		var quality_bonus := NationInfrastructure.quality_bonus(infra) + extra_quality
+		# Rinks and leagues move the nation's bell curve (PlayerTuning.footprint).
+		var shift := curve_shift(country_database, nation)
+		var quality_bonus := extra_quality
 		# Hockey towns: better youth programs send more (and better) kids.
 		var towns := HockeyTowns.intake_weights(infra, _world_ref.get("venues", {}), nation, alumni.get(nation, {})) if not infra.is_empty() else []
 		# Roll the class first: its best fifth are top prospects, who mostly come from the best programs.
 		var rolls: Array = []
 		for _i in range(count):
-			rolls.append(_population._roll_country_quality(nation))
+			rolls.append(_population.roll_quality_shifted(nation, float(shift["mean"]), float(shift["sd"])))
 		rolls.sort()
 		rolls.reverse()
 		var elite_count := int(ceil(float(count) * 0.2))

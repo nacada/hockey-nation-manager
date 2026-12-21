@@ -71,6 +71,12 @@ editor); "untested" means it passed static checks only.
     strength + 3 x interest, spread 5 + 7 x strength. Canada averages 60 (spread 12, about 1 in 60
     elite); a nation without a federation averages 24 (spread 5), so a league-level kid is a 1 in
     ~4,000 lucky roll. Starting badges: a bell curve around quality x slots.
+  - **Rinks and leagues move the curve:** compared with where a nation started, each doubling of
+    its rinks (outdoor + indoor + 4 per complex, plus your store's Backyard Rinks and Indoor Arenas)
+    adds +5 to its average and +1 to its spread, and each extra league it has teams in adds +3 and
+    +0.5 (fewer moves it back). This replaces the old flat grassroots quality bonus for new classes
+    and prospects. The World tab shows your nation's curve: average, spread, and how much rinks and
+    leagues have added.
   - **Growth:** yearly ageing keeps its age curves plus a bell-curved random amount. Monthly league
     growth uses a bell-curved "form" around the average each month (and per stat around that):
     the top end is a breakout, below zero a slump, instead of fixed 4% chances.

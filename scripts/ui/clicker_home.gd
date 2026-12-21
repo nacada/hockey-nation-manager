@@ -460,6 +460,10 @@ func _start_career(nation: String) -> void:
 	if _boot_roster != "":
 		RosterPack.apply(RosterPack.read(_boot_roster), _cycle, _world, _pool)
 	_cycle.initialize_contracts_for_world(_pool, int(_world.get("year", 2026)), _countries, _seeder)
+	# Remember every nation's leagues at the start (rinks and leagues move birth curves from here).
+	_cycle.venues(_world, _pool, _countries)
+	for n in _countries.list_countries():
+		_cycle.curve_shift(_countries, String(n))
 	# Your program runs itself, like every other nation's.
 	_countries.get_program(_nation)["human"] = false
 	var now := _now()
@@ -497,6 +501,7 @@ func _load_career() -> void:
 		return
 	LineChemistry.refresh(_world, _pool)
 	_cycle.set_country_database(_countries)
+	_cycle.venues(_world, _pool, _countries)
 	Coaches.map(_world)
 	var now := _now()
 	var ck: Dictionary = _world.get("clicker", {})
@@ -1098,6 +1103,13 @@ func _render_world() -> void:
 			y += 1
 	_body.add_child(_label("YOUR NATION", 18, ACCENT))
 	_body.add_child(_label("#%d in the world" % _countries.get_current_rank(_nation), 22, INK))
+	# The nation's birth curve and how rinks and leagues have moved it.
+	var prof: Dictionary = _population.get_country_profile(_nation)
+	var shift := _cycle.curve_shift(_countries, _nation)
+	var mean := PlayerTuning.birth_mean(float(prof["hockey_strength"]), float(prof["hockey_interest"])) + float(shift["mean"])
+	var spread := maxf(1.0, PlayerTuning.birth_sd(float(prof["hockey_strength"])) + float(shift["sd"]))
+	_body.add_child(_label("New players: average %.0f, spread %.0f   ·   rinks %+.1f, leagues %+.1f since the start" % [mean, spread,
+		PlayerTuning.RINK_MEAN_PER_DOUBLING * float(shift["doublings"]), PlayerTuning.LEAGUE_MEAN_EACH * float(shift["leagues"])], 17, INK_DIM, true))
 	for tid in [["worlds", "Worlds"], ["wjc", "World Juniors"], ["u18_worlds", "U18 Worlds"]]:
 		var div := InternationalDivisions.division_of(_world, String(tid[0]), _nation)
 		_body.add_child(_label("%s:  %s" % [String(tid[1]), TournamentDatabase.division_name(String(tid[0]), div) if div != "" else "Not placed yet"], 18, INK_DIM, true))
@@ -1229,8 +1241,9 @@ func _make_prospect(tier: int):
 	if not infra.is_empty():
 		towns = HockeyTowns.intake_weights(infra, _world.get("venues", {}), _nation, _alumni.get(_nation, {}))
 	var town: Dictionary = HockeyTowns.pick(towns, _rng, tier >= 2) if not towns.is_empty() else {}
-	var bonus := NationInfrastructure.quality_bonus(infra) + PuckEconomy.intake_quality(_ck) + float(town.get("bonus", 0.0))
-	var quality := clampi(int(round(PlayerTuning.intake_quality(PuckEconomy.prospect_roll(tier, _rng)) + bonus)), 1, 100)
+	var shift := _cycle.curve_shift(_countries, _nation)
+	var bonus := PuckEconomy.intake_quality(_ck) + float(town.get("bonus", 0.0))
+	var quality := clampi(int(round(PlayerTuning.intake_quality(PuckEconomy.prospect_roll(tier, _rng) + float(shift["mean"])) + bonus)), 1, 100)
 	var p = _population._player_generator.generate_player_for_position_quality(_nation, _population._roll_country_position(), 15, quality)
 	if not town.is_empty():
 		p.set_hometown(String(town["city"]))

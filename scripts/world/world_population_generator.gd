@@ -187,3 +187,9 @@ func _roll_country_position() -> String:
 func _roll_country_quality(nation: String) -> int:
 	var profile := get_country_profile(nation)
 	return PlayerTuning.roll_birth(float(profile["hockey_strength"]), float(profile["hockey_interest"]), _rng)
+
+
+## The same roll with the nation's curve moved by its rinks and leagues (see PlayerTuning.footprint).
+func roll_quality_shifted(nation: String, mean_add: float, sd_add: float) -> int:
+	var profile := get_country_profile(nation)
+	return PlayerTuning.roll_birth(float(profile["hockey_strength"]), float(profile["hockey_interest"]), _rng, mean_add, sd_add)

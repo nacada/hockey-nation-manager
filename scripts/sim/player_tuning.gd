@@ -26,6 +26,19 @@ const INTAKE_OFFSET := 4.0
 ## Starting badges: a bell curve around quality x badge slots (8 slots), this spread.
 const START_BADGE_SD := 0.8
 
+# ---------------------------------------------------------------------- rinks and leagues
+## A nation's rinks and leagues move its curve, measured against where it started:
+##   average + RINK_MEAN_PER_DOUBLING per doubling of rinks + LEAGUE_MEAN_EACH per league it has
+##   teams in beyond the start; spread + RINK_SD_PER_DOUBLING and LEAGUE_SD_EACH the same way.
+## Rinks: outdoor + indoor + 4 per complex, plus your store's Backyard Rinks and Indoor Arenas.
+## (Fewer rinks or leagues than at the start move it the other way.)
+const RINK_MEAN_PER_DOUBLING := 5.0
+const RINK_SD_PER_DOUBLING := 1.0
+const LEAGUE_MEAN_EACH := 3.0
+const LEAGUE_SD_EACH := 0.5
+## Rinks added to both sides of the ratio, so a nation with 0-2 rinks doesn't jump around.
+const RINK_RATIO_PAD := 5.0
+
 # ---------------------------------------------------------------------- growth
 ## Yearly ageing: each stat moves by its age curve (DevelopmentEngine.AGE_CURVES, scaled by
 ## work ethic, ice time, coaching) plus a bell-curved random amount with this spread.
@@ -58,9 +71,18 @@ static func birth_sd(strength: float) -> float:
 	return BIRTH_SD_BASE + BIRTH_SD_PER_STRENGTH * strength
 
 
+## How far rinks and leagues move a nation's curve: {"mean", "sd", "doublings", "leagues"}.
+static func footprint(rinks_now: int, rinks_start: int, leagues_now: int, leagues_start: int) -> Dictionary:
+	var doublings := log((float(rinks_now) + RINK_RATIO_PAD) / (float(rinks_start) + RINK_RATIO_PAD)) / log(2.0)
+	var extra := leagues_now - leagues_start
+	return {"mean": RINK_MEAN_PER_DOUBLING * doublings + LEAGUE_MEAN_EACH * float(extra),
+		"sd": RINK_SD_PER_DOUBLING * doublings + LEAGUE_SD_EACH * float(extra), "doublings": doublings, "leagues": extra}
+
+
 ## A starting quality roll for a nation.
-static func roll_birth(strength: float, interest: float, rng: RandomNumberGenerator) -> int:
-	return clampi(int(round(rng.randfn(birth_mean(strength, interest), birth_sd(strength)))), 0, 100)
+static func roll_birth(strength: float, interest: float, rng: RandomNumberGenerator, mean_add: float = 0.0, sd_add: float = 0.0) -> int:
+	var sd := maxf(1.0, birth_sd(strength) + sd_add)
+	return clampi(int(round(rng.randfn(birth_mean(strength, interest) + mean_add, sd))), 0, 100)
 
 
 ## A 15-year-old's quality from his roll (before nation bonuses).

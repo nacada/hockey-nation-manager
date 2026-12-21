@@ -261,6 +261,22 @@ static func total(state: Dictionary, key: String) -> int:
 	return count(state, key)
 
 
+## Rinks for the birth curve: outdoor + indoor + 4 per complex, plus the Puck Clicker store's
+## Backyard Rinks and Indoor Arenas in your towns.
+static func rinks(state: Dictionary) -> int:
+	var n := count(state, "outdoor_rink") + count(state, "indoor_rink") + 4 * count(state, "complex")
+	for c in (state.get("store_towns", {}) as Dictionary).values():
+		var counts: Dictionary = c
+		n += int(counts.get("backyard", 0)) + int(counts.get("arena", 0))
+	return n
+
+
+## Rinks the nation had when the career started.
+static func base_rinks(state: Dictionary) -> int:
+	var base: Dictionary = state.get("base", {})
+	return int(base.get("outdoor_rink", 0)) + int(base.get("indoor_rink", 0)) + 4 * int(base.get("complex", 0))
+
+
 static func per_thousand(state: Dictionary) -> float:
 	return float(state.get("youth", 0)) / maxf(1.0, float(state.get("pop", 1000000)) / 1000.0)
 
