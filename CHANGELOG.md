@@ -94,6 +94,8 @@ editor); "untested" means it passed static checks only.
   Load a save and "More" for random nation, rosters and settings). In-game, Menu lists every save
   (tap one to switch; this career is saved first) and "New game / main menu" goes to the logo screen.
   A save that won't load shows a message and goes to the menu instead of getting stuck.
+- The version label now shows a build stamp (e.g. "v18 · Dec 21 14:15") so you can tell which copy
+  of v18 is on the phone. In-game it's on Menu.
 - Fixed: "Cannot infer the type of turn" (line 122 of puck_economy.gd) when picking a nation.
 - Old saves load and carry on as clicker careers.
 

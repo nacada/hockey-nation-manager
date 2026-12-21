@@ -339,7 +339,7 @@ func _show_picker() -> void:
 	var hb := VBoxContainer.new()
 	head.add_child(hb)
 	hb.add_child(_label("Choose your nation", 30, INK))
-	hb.add_child(_label("Your hockey nation starts here: click the puck, build the game at home, and watch your national teams on a real-time calendar.   (build %s)" % String(ProjectSettings.get_setting("application/config/version", "?")), 16, INK_DIM, true))
+	hb.add_child(_label("Your hockey nation starts here: click the puck, build the game at home, and watch your national teams on a real-time calendar.   (build %s)" % BuildInfo.label(), 16, INK_DIM, true))
 	var search := LineEdit.new()
 	search.placeholder_text = "Search nations, codes or regions"
 	search.clear_button_enabled = true
@@ -1140,9 +1140,9 @@ func _render_news() -> void:
 
 
 func _render_menu() -> void:
-	var stats := "Clicks: %s   ·   Earned: %s\nNation size: level %.1f (bigger, slightly better classes)" % [
+	var stats := "Clicks: %s   ·   Earned: %s\nNation size: level %.1f (bigger, slightly better classes)\nBuild %s" % [
 		PuckEconomy.number_text(float(_ck.get("clicks", 0))), PuckEconomy.money_text(float(_ck.get("earned", 0.0))),
-		PuckEconomy.nation_level(_ck)]
+		PuckEconomy.nation_level(_ck), BuildInfo.label()]
 	_body.add_child(_label(stats, 18, INK_DIM, true))
 	var save := _button("Save now", _on_save_now, 20)
 	save.custom_minimum_size = Vector2(0, 70)

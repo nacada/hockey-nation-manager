@@ -110,10 +110,10 @@ func _build() -> void:
 	right_pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(right_pad)
 	var version := Label.new()
-	version.text = String(ProjectSettings.get_setting("application/config/version", ""))
+	version.text = BuildInfo.label()
 	version.add_theme_font_size_override("font_size", 22)
 	version.add_theme_color_override("font_color", ACCENT)
-	version.custom_minimum_size = Vector2(90, 0)
+	version.custom_minimum_size = Vector2(150, 0)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bar.add_child(version)
@@ -206,7 +206,7 @@ func _render_splash() -> void:
 	var title := _text("HOCKEY NATION", 64, INK)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	var sub := _text("Puck Clicker   ·   %s" % String(ProjectSettings.get_setting("application/config/version", "")), 28, ACCENT)
+	var sub := _text("Puck Clicker   ·   %s" % BuildInfo.label(), 28, ACCENT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
 	var gap := Control.new()

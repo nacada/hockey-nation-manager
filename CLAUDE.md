@@ -10,9 +10,11 @@ pushed as part of the current version (same number), and its CHANGELOG entry gro
 ## Every push
 1. Add what changed, in player terms, to the current version's entry at the top of `CHANGELOG.md`.
 2. Update `ROADMAP.md`: move shipped items out, add new ideas and known limits.
-3. Commit as "vNN: short summary" (current number) and push to `main`
+3. Set `BUILD` in `scripts/core/build_info.gd` to the current date and time (shown next to the
+   version so the owner can tell which copy is on the phone).
+4. Commit as "vNN: short summary" (current number) and push to `main`
    (`git -c push.negotiate=false push origin main`; tag pushes are refused by the proxy).
-4. If the owner wants a zip: folder `hockeynationmanager_vNN`, file `vNN_HockeyNationManager.zip`.
+5. If the owner wants a zip: folder `hockeynationmanager_vNN`, file `vNN_HockeyNationManager.zip`.
 
 ## When the owner says "new version"
 Bump `config/name` ("Hockey Nation Manager vNN") and `config/version` ("vNN") in `project.godot`,
