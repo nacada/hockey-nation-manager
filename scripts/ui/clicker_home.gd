@@ -573,7 +573,7 @@ func _process(delta: float) -> void:
 	var dt := now - float(_ck.get("last_tick", now))
 	if dt > 0.0:
 		# Short gaps earn at the boosted rate; long ones (the app was asleep) at the store rate.
-		var rate := PuckEconomy.cps(_ck, now) if dt < 5.0 else PuckEconomy.base_cps(_ck)
+		var rate: float = PuckEconomy.cps(_ck, now) if dt < 5.0 else PuckEconomy.base_cps(_ck)
 		PuckEconomy.earn(_ck, rate * dt)
 	_ck["last_tick"] = now
 	# Talent a second from the store, up to tonight's turn (the turn itself resets it).
@@ -690,7 +690,7 @@ func _on_puck_tapped(at: Vector2) -> void:
 
 
 func _on_buy_building(index: int) -> void:
-	var n := _buy_amount if _buy_amount > 0 else PuckEconomy.affordable(_ck, index)
+	var n: int = _buy_amount if _buy_amount > 0 else PuckEconomy.affordable(_ck, index)
 	if PuckEconomy.buy_building(_ck, index, n) > 0:
 		# It goes into the town you're building in and lifts its rating.
 		var town := _build_town()
@@ -863,7 +863,7 @@ func _refresh_store_live() -> void:
 		if not is_instance_valid(b):
 			continue
 		var count := PuckEconomy.owned(_ck, i)
-		var n := _buy_amount if _buy_amount > 0 else maxi(1, PuckEconomy.affordable(_ck, i))
+		var n: int = _buy_amount if _buy_amount > 0 else maxi(1, PuckEconomy.affordable(_ck, i))
 		var cost := PuckEconomy.building_cost(_ck, i, n)
 		var def: Dictionary = PuckEconomy.BUILDINGS[i]
 		var known := count > 0 or float(_ck.get("earned", 0.0)) >= float(def["cost"]) * 0.5

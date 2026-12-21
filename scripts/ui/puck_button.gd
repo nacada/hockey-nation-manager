@@ -105,11 +105,11 @@ func _draw() -> void:
 	# Light rays, two sets turning opposite ways.
 	var reach := size.length()
 	for set_i in range(2):
-		var turn := _spin if set_i == 0 else -_spin * 0.7
-		var count := 12 if set_i == 0 else 9
+		var turn: float = _spin if set_i == 0 else -_spin * 0.7
+		var count: int = 12 if set_i == 0 else 9
 		for i in range(count):
 			var a := turn + float(i) * TAU / float(count)
-			var half := 0.09 if set_i == 0 else 0.06
+			var half: float = 0.09 if set_i == 0 else 0.06
 			var pts := PackedVector2Array([c, c + Vector2(cos(a - half), sin(a - half)) * reach, c + Vector2(cos(a + half), sin(a + half)) * reach])
 			draw_colored_polygon(pts, RAY)
 	# Falling pucks behind everything else.
