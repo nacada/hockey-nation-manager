@@ -17,13 +17,22 @@ func _ready() -> void:
 		await get_tree().process_frame
 	var got := 0
 	for p in _home._pool:
-		if p.sporting_nation() == nation and got < 60:
+		if p.sporting_nation() == nation and got < 90:
 			_home._collect(p)
 			got += 1
 	var page := OS.get_environment("PAGE")
 	_home._on_tab("squad" if page == "" else page)
 	_home._squad_group = "senior"
 	_home._on_autofill()
+	if OS.get_environment("SLOT") != "":
+		_home._squad_slot = int(OS.get_environment("SLOT"))
+		_home._render_tab()
+	if OS.get_environment("CARD") != "":
+		var best = null
+		for p in _home._collected_players():
+			if best == null or p.badge_levels.size() > best.badge_levels.size():
+				best = p
+		_home._open_card(best)
 	for i in range(10):
 		await get_tree().process_frame
 	var scroll := int(OS.get_environment("SCROLL")) if OS.get_environment("SCROLL") != "" else 0

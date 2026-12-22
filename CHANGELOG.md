@@ -22,6 +22,16 @@ editor); "untested" means it passed static checks only.
   collection and drop into an open lineup spot too.
 - Fixed: loading a clicker career crashed ("Invalid access to key 'list'") because the save stores
   the unused coach and federation data as empty. Found with the new load-and-play test.
+- **Badge pixel art, two sizes.** Every badge (20 of them) has its own pixel icon: a symbol
+  (crosshair for Sniper, net for Net Driver, eye for Puck Reader...) on a tile coloured by kind
+  (red scoring, blue defence, green playmaking, orange fighting, purple goaltending), with a bronze
+  rim at level 1 and gold at level 2. Small (13x13) on condensed cards, large (26x26, bevelled ring,
+  drop-shadowed symbol) on the full player card's badge slots.
+- **Condensed player cards** (new): face, name, position · age · rating, team, badge icons and a
+  short badge read ("Gap Control II · Anchor · +2 more"). Tap to choose; press and hold to open the
+  full card.
+- **Lineup slot picker:** shows only your players who play that position, can play for that lineup
+  and aren't already in it, as condensed cards, with whoever is in the spot now at the top.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.

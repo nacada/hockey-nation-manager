@@ -288,7 +288,7 @@ func _fill_badges(player) -> void:
 		for i in range(capacity):
 			if i < badges.size():
 				var badge: Dictionary = badges[i]
-				var slot := _badge_slot(slot_type, String(badge["name"]), int(badge["level"]))
+				var slot := _badge_slot(slot_type, String(badge["name"]), int(badge["level"]), String(badge["id"]))
 				slot.gui_input.connect(_on_tap.bind(slot_type, String(badge["id"])))
 				_badges_grid.add_child(slot)
 			else:
@@ -536,16 +536,29 @@ func _chip(glyph: String, caption: String, fill: Color, border: Color) -> Contro
 	return col
 
 
-func _badge_slot(slot_type: String, badge_name: String, level: int) -> Control:
+func _badge_slot(slot_type: String, badge_name: String, level: int, badge_id: String = "") -> Control:
 	var color: Color = SLOT_COLORS.get(slot_type, SLOT_COLORS["skill"])
 	var box := PanelContainer.new()
 	box.custom_minimum_size = Vector2(320, 76)
 	var filled := badge_name != ""
 	box.add_theme_stylebox_override("panel", _box(color.darkened(0.35) if filled else BG_SLOT,
 		GOLD if level >= 2 else (color if filled else GOLD_DIM), 2 if level >= 2 else 1, 4))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	box.add_child(row)
+	if filled and badge_id != "":
+		# The badge's large pixel icon.
+		var ic := TextureRect.new()
+		ic.texture = BadgeArt.icon(badge_id, level, true)
+		ic.custom_minimum_size = Vector2(52, 52)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(ic)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
-	box.add_child(col)
+	row.add_child(col)
 	col.add_child(_label(slot_type.capitalize(), 10, INK_DIM))
 	if filled:
 		col.add_child(_label(badge_name, 13, INK))

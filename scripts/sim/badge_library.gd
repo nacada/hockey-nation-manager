@@ -286,6 +286,25 @@ static func shorthand(player) -> String:
 	ones.sort()
 	return " ".join(twos + ones)
 
+## A short read of a player's badges: the best few by level, e.g. "Sniper II · Net Driver · +2 more".
+static func synopsis(player, count: int = 3) -> String:
+	var names := {}
+	for d in all_badges():
+		names[String(d[0])] = String(d[1])
+	var list: Array = []
+	for badge_id in player.badge_levels.keys():
+		var level := int(player.badge_levels[badge_id])
+		if level > 0:
+			list.append([level, String(names.get(String(badge_id), String(badge_id)))])
+	list.sort_custom(func(a, b) -> bool: return int(a[0]) > int(b[0]) if int(a[0]) != int(b[0]) else String(a[1]) < String(b[1]))
+	var parts: Array = []
+	for i in range(mini(count, list.size())):
+		parts.append(String(list[i][1]) + (" II" if int(list[i][0]) >= 2 else ""))
+	if list.size() > count:
+		parts.append("+%d more" % (list.size() - count))
+	return " · ".join(PackedStringArray(parts))
+
+
 ## [id, name] for every badge, skaters then goalies (for sort menus).
 static func all_badges() -> Array:
 	var out: Array = []

@@ -1641,9 +1641,14 @@ func _on_squad_group(group: String) -> void:
 	_render_tab()
 
 
+## Picking for a slot: only your players who play that position, can play for this lineup and
+## aren't in it already. Each is a condensed card (face, rating, team, badges): tap to put him
+## in, press and hold to see his full card.
 func _render_slot_picker(collected: Array) -> void:
 	var slot := _squad_slot
-	_body.add_child(_label("Pick for %s %s" % [_squad_name(_squad_group), String(PuckEconomy.SLOT_NAMES[slot])], 22, ACCENT))
+	var want := String(PuckEconomy.SLOTS[slot])
+	_body.add_child(_label("Pick a %s for %s %s" % [want, _squad_name(_squad_group), String(PuckEconomy.SLOT_NAMES[slot])], 22, ACCENT))
+	_body.add_child(_label("Tap to pick · press and hold to see his card", 15, INK_DIM))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var back := _button("Back", _on_pick_slot.bind(-1), 18)
@@ -1656,16 +1661,42 @@ func _render_slot_picker(collected: Array) -> void:
 	row.add_child(empty)
 	_body.add_child(row)
 	var ids := _lineup_ids(_squad_group)
-	var ranked := collected.duplicate()
-	ranked.sort_custom(func(a, b) -> bool: return PuckEconomy.slot_rating(a, slot) > PuckEconomy.slot_rating(b, slot))
+	# Who's there now.
+	var current = _lookup(int(ids[slot])) if int(ids[slot]) >= 0 else null
+	if _eligible(current, _squad_group):
+		_body.add_child(_label("NOW IN THIS SPOT", 16, INK_DIM))
+		var now_row := PlayerRow.new()
+		now_row.setup(current, _row_detail(current, slot), "", ACCENT)
+		now_row.held.connect(_open_card)
+		_body.add_child(now_row)
+	var ranked: Array = []
+	for p in collected:
+		if String(p.position) == want and not ids.has(int(p.id)):
+			ranked.append(p)
+	ranked.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+	_body.add_child(_label("AVAILABLE %sS (%d)" % [want, ranked.size()], 16, INK_DIM))
+	if ranked.is_empty():
+		_body.add_child(_label("None of your %s players at %s are free. Recruit more from the puck screen." % [_squad_name(_squad_group), want], 17, INK_DIM, true))
 	for p in ranked:
-		var where := ids.find(int(p.id))
-		var note := ("   (now %s)" % String(PuckEconomy.SLOT_NAMES[where])) if where >= 0 else ""
-		var b := _row_button("%s   %s · %d   →   %d here%s\n%s" % [p.get_full_name(), String(p.position), int(round(float(p.current_ability))),
-			int(round(PuckEconomy.slot_rating(p, slot))), note, String(p.current_team_name)], 17)
-		b.custom_minimum_size = Vector2(0, 66)
-		b.pressed.connect(_on_assign.bind(slot, int(p.id)))
-		_body.add_child(b)
+		var pr := PlayerRow.new()
+		pr.setup(p, _row_detail(p, slot))
+		pr.tapped.connect(_on_row_pick.bind(slot))
+		pr.held.connect(_open_card)
+		_body.add_child(pr)
+
+
+func _row_detail(p, slot: int) -> String:
+	return "%s · Age %d · %d" % [String(p.position), int(p.age), int(round(PuckEconomy.slot_rating(p, slot)))]
+
+
+func _on_row_pick(p, slot: int) -> void:
+	_assign(slot, int(p.id))
+
+
+## The full card, without the tap-vs-swipe check (callers have done their own).
+func _open_card(p) -> void:
+	_card_view.show_player(p)
+	_card_view.visible = true
 
 
 func _on_pick_slot(slot: int) -> void:
@@ -1680,6 +1711,10 @@ func _on_pick_slot(slot: int) -> void:
 func _on_assign(slot: int, id: int) -> void:
 	if not _tap_ok():
 		return
+	_assign(slot, id)
+
+
+func _assign(slot: int, id: int) -> void:
 	var ids := _lineup_ids(_squad_group)
 	if id >= 0:
 		var was := ids.find(id)

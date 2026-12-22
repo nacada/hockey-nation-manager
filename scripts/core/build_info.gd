@@ -3,7 +3,7 @@ extends RefCounted
 ## Which copy of the game this is. Updated on every push so two zips of the same version can
 ## be told apart (shown next to the version number).
 
-const BUILD := "Dec 22 15:19"
+const BUILD := "Dec 22 15:42"
 
 
 static func label() -> String:
