@@ -333,17 +333,14 @@ func recalculate_current_ability() -> void:
 	for stat_name in core_stats.keys():
 		stat_total += float(core_stats[stat_name])
 	var stat_average: float = stat_total / max(core_stats.size(), 1)
-	# Badges: level 1 = 1 point, level 2 = 1.6 (same as their in-game effect).
-	# A full set of 8 level-2 badges adds ABILITY_BADGE_MAX; stats do the rest.
+	# Badges count as their in-game strength: level 1 = 1, 2 = 1.6, 3 = 2.2.
+	# A full set of 8 level-2 badges still adds ABILITY_BADGE_MAX (as before level 3 existed);
+	# gold badges can push past it, up to ABILITY_BADGE_MAX x 2.2 / 1.6 for a full gold set.
 	var badge_points := 0.0
 	for badge_id in badge_levels.keys():
-		var level := int(badge_levels[badge_id])
-		if level >= 2:
-			badge_points += 1.6
-		elif level == 1:
-			badge_points += 1.0
+		badge_points += BadgeLibrary.level_power(int(badge_levels[badge_id]))
 	var max_points := float(BADGE_SLOTS_TOTAL) * 1.6
-	var badge_bonus := ABILITY_BADGE_MAX * clampf(badge_points / max_points, 0.0, 1.0)
+	var badge_bonus := ABILITY_BADGE_MAX * clampf(badge_points / max_points, 0.0, 2.2 / 1.6)
 	current_ability = clampf((stat_average * 0.92) + badge_bonus, 20.0, 99.0)
 
 ## Personality now comes entirely from character traits (see CharacterTraits.axis).

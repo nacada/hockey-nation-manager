@@ -35,8 +35,8 @@ const RATING_NAMES := [
 	["GOALIE_BADGES", "Goaltending"]
 ]
 
-const SKILL_INTRO := "Skill badges are learned abilities. Each player has 8 badge slots split between skill and tendency slots. Level 2 badges are stronger."
-const TENDENCY_INTRO := "Tendency badges are habits: how a player likes to play. They use the tendency slots. Level 2 badges are stronger."
+const SKILL_INTRO := "Skill badges are learned abilities. Each player has 8 badge slots split between skill and tendency slots. Badges have three levels: bronze, silver and gold, each stronger than the last."
+const TENDENCY_INTRO := "Tendency badges are habits: how a player likes to play. They use the tendency slots. Badges have three levels: bronze, silver and gold."
 const TRAIT_INTRO := "Traits are the player's personality (max 4, most show by his early 20s). Opposites like Bossy and Shy can't be held together. Traits shape how fast he develops, how he plays and which badges he picks up. Clutch, Shrinks and Battle-Tested are earned at big tournaments and have their own slots."
 
 

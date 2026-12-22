@@ -47,7 +47,7 @@ const SKATER_BADGES := [
 	},
 	{
 		"id": "power_driver",
-		"name": "Power Driver",
+		"name": "Bulldozer",
 		"slot_type": "tendency",
 		"tags": ["skater", "pressure"],
 		"state_weights_offense": {
@@ -264,27 +264,38 @@ const CAMP_BADGE_FOCUS := {
 
 ## Three-letter codes for compact lists ("SNP+" = Sniper level 2).
 const BADGE_SHORT := {
-	"burner": "BRN", "creator": "CRT", "sniper": "SNP", "power_driver": "PWR", "quick_hands": "QHN",
+	"burner": "BRN", "creator": "CRT", "sniper": "SNP", "power_driver": "BDZ", "quick_hands": "QHN",
 	"closer": "CLS", "two_way_brain": "2WY", "disruptor": "DSR", "anchor": "ANC",
 	"transition_operator": "TRN", "support_engine": "SUP", "net_driver": "NET", "gap_control": "GAP",
 	"board_battler": "BRD", "shot_disruptor": "SHB", "puck_reader": "PRD", "big_save": "BIG", "scrambler": "SCR",
 	"heavyweight": "HVY", "spark_plug": "SPK"
 }
 
-## "SNP+ BRN CRT": the player's badges, level 2 first, marked with "+".
+## Badges go up to level 3 (bronze, silver, gold).
+const MAX_LEVEL := 3
+const LEVEL_NAMES := ["", "Bronze", "Silver", "Gold"]
+
+
+## How strong a badge is at a level: 1.0, 1.6, 2.2 (0 without it).
+static func level_power(level: int) -> float:
+	return 0.0 if level <= 0 else 1.0 + 0.6 * float(level - 1)
+
+
+## "SNP++ BDZ+ BRN": the player's badges, highest level first ("+" per level above 1).
 static func shorthand(player) -> String:
-	var twos: Array = []
-	var ones: Array = []
+	var by_level := [[], [], [], []]
 	for badge_id in player.badge_levels.keys():
-		var level := int(player.badge_levels[badge_id])
+		var level := clampi(int(player.badge_levels[badge_id]), 0, MAX_LEVEL)
+		if level <= 0:
+			continue
 		var code := String(BADGE_SHORT.get(String(badge_id), String(badge_id).substr(0, 3).to_upper()))
-		if level >= 2:
-			twos.append(code + "+")
-		elif level == 1:
-			ones.append(code)
-	twos.sort()
-	ones.sort()
-	return " ".join(twos + ones)
+		(by_level[level] as Array).append(code + "+".repeat(level - 1))
+	var out: Array = []
+	for level in range(MAX_LEVEL, 0, -1):
+		var codes: Array = by_level[level]
+		codes.sort()
+		out.append_array(codes)
+	return " ".join(PackedStringArray(out))
 
 ## A short read of a player's badges: the best few by level, e.g. "Sniper II · Net Driver · +2 more".
 static func synopsis(player, count: int = 3) -> String:
@@ -299,7 +310,7 @@ static func synopsis(player, count: int = 3) -> String:
 	list.sort_custom(func(a, b) -> bool: return int(a[0]) > int(b[0]) if int(a[0]) != int(b[0]) else String(a[1]) < String(b[1]))
 	var parts: Array = []
 	for i in range(mini(count, list.size())):
-		parts.append(String(list[i][1]) + (" II" if int(list[i][0]) >= 2 else ""))
+		parts.append(String(list[i][1]) + ["", "", " II", " III"][clampi(int(list[i][0]), 0, 3)])
 	if list.size() > count:
 		parts.append("+%d more" % (list.size() - count))
 	return " · ".join(PackedStringArray(parts))
@@ -418,7 +429,7 @@ func progress_random_badge(player, rng: RandomNumberGenerator, growth_signal: fl
 		return ""
 
 	var current_level: int = int(player.badge_levels.get(chosen_id, 0))
-	if current_level >= 2:
+	if current_level >= MAX_LEVEL:
 		return ""
 	if current_level == 0:
 		var slot_type := String(definition.get("slot_type", "skill"))
@@ -439,6 +450,9 @@ func progress_random_badge(player, rng: RandomNumberGenerator, growth_signal: fl
 	upgrade_chance += float(player.trait_axis("work_ethic")) * 0.03
 	if current_level == 1:
 		upgrade_chance *= 0.40
+	elif current_level == 2:
+		# Gold is rare.
+		upgrade_chance *= 0.18
 	# Stats behind the badge: weak foundations make it hard, strong ones easy.
 	var readiness := badge_readiness(player, chosen_id)
 	upgrade_chance *= lerpf(0.35, 1.6, clampf((readiness - 35.0) / 50.0, 0.0, 1.0))
@@ -459,7 +473,10 @@ func gain_badge(player, rng: RandomNumberGenerator) -> String:
 	for definition in get_definitions_for_player(player):
 		var id := String(definition["id"])
 		var level := int(player.badge_levels.get(id, 0))
-		if level >= 2:
+		if level >= MAX_LEVEL:
+			continue
+		# Silver to gold is the hard step: only one roll in three even considers it.
+		if level == 2 and rng.randf() > 0.33:
 			continue
 		var slot := String(definition.get("slot_type", "skill"))
 		if level == 0 and player.get_filled_badge_slots(slot) >= _badge_slot_capacity(player, slot):
@@ -650,7 +667,7 @@ func _shuffled_definitions(definitions: Array, rng: RandomNumberGenerator) -> Ar
 	return shuffled
 
 func _tier_multiplier(level: int) -> float:
-	return 1.0 + max(level - 1, 0) * 0.6
+	return maxf(1.0, level_power(level))
 
 ## In-game condition (1.0 = fresh). Tired players' badges work less well.
 func _condition(player) -> float:

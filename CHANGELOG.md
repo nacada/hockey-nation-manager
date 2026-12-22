@@ -32,6 +32,14 @@ editor); "untested" means it passed static checks only.
   full card.
 - **Lineup slot picker:** shows only your players who play that position, can play for that lineup
   and aren't already in it, as condensed cards, with whoever is in the spot now at the top.
+- **Badges now have three levels: bronze, silver, gold.** Gold is rare (in a 12-year test about 1 in
+  10 badges got there): camps and the yearly badge roll can push silver to gold, much less often than
+  bronze to silver. Strength in games is 1x / 1.6x / 2.2x; a gold badge also counts more toward
+  ability. Cards show "Level 3 · Gold (max)"; shorthand marks levels with + and ++.
+- **Badge art redone:** silver rims for level 2 and gold for level 3 (the large icons get 2 or 3
+  studs). New symbols: Burner wings, Creator a brain, Heavyweight a fist, Big Save a brick wall,
+  Board Battler the glass and boards, Quick Hands a fast puck, Bulldozer a bulldozer.
+- **Power Driver is now Bulldozer** (too close to Net Driver); saves keep it.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.

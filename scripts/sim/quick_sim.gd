@@ -193,11 +193,7 @@ static func player_ratings(p) -> Dictionary:
 static func _badge_points(p, table: Dictionary) -> float:
 	var total := 0.0
 	for badge_id in table.keys():
-		var level := int(p.badge_levels.get(badge_id, 0))
-		if level >= 2:
-			total += float(table[badge_id]) * 1.6
-		elif level == 1:
-			total += float(table[badge_id])
+		total += float(table[badge_id]) * BadgeLibrary.level_power(int(p.badge_levels.get(badge_id, 0)))
 	return total
 
 
@@ -219,9 +215,9 @@ static func _fight_profile(p) -> Dictionary:
 	var skill := float(p.get_attribute("strength", 50.0)) * 0.6 + float(p.get_attribute("compete", 50.0)) * 0.25
 	if p.has_method("get_weight_kg"):
 		skill += (float(p.get_weight_kg()) - 88.0) * 0.4
-	skill += 10.0 * (1.6 if heavy >= 2 else (1.0 if heavy == 1 else 0.0))
+	skill += 10.0 * BadgeLibrary.level_power(heavy)
 	var spark_level := int(p.badge_levels.get("spark_plug", 0))
-	return {"will": will, "skill": skill, "spark": 1.6 if spark_level >= 2 else (1.0 if spark_level == 1 else 0.0)}
+	return {"will": will, "skill": skill, "spark": BadgeLibrary.level_power(spark_level)}
 
 
 ## Penalty rate multiplier: hot heads take more, calm players fewer.

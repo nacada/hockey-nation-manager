@@ -542,7 +542,7 @@ func _badge_slot(slot_type: String, badge_name: String, level: int, badge_id: St
 	box.custom_minimum_size = Vector2(320, 76)
 	var filled := badge_name != ""
 	box.add_theme_stylebox_override("panel", _box(color.darkened(0.35) if filled else BG_SLOT,
-		GOLD if level >= 2 else (color if filled else GOLD_DIM), 2 if level >= 2 else 1, 4))
+		GOLD if level >= 3 else (Color(0.80, 0.84, 0.90) if level == 2 else (color if filled else GOLD_DIM)), 2 if level >= 2 else 1, 4))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	box.add_child(row)
@@ -562,7 +562,7 @@ func _badge_slot(slot_type: String, badge_name: String, level: int, badge_id: St
 	col.add_child(_label(slot_type.capitalize(), 10, INK_DIM))
 	if filled:
 		col.add_child(_label(badge_name, 13, INK))
-		col.add_child(_label("Level %d" % level if level < 2 else "Level 2  (max)", 11, GOLD))
+		col.add_child(_label("Level %d · %s%s" % [level, String(BadgeLibrary.LEVEL_NAMES[clampi(level, 0, 3)]), "  (max)" if level >= BadgeLibrary.MAX_LEVEL else ""], 11, GOLD))
 		box.tooltip_text = "%s (%s, level %d)" % [badge_name, slot_type, level]
 	else:
 		col.add_child(_label("Empty", 13, INK_DIM))
