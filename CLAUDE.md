@@ -20,7 +20,15 @@ pushed as part of the current version (same number), and its CHANGELOG entry gro
 Bump `config/name` ("Hockey Nation Manager vNN") and `config/version` ("vNN") in `project.godot`,
 and start a new `## vNN (date)` entry at the top of `CHANGELOG.md`.
 
-## Before pushing (no Godot binary here, so check statically)
+## Before pushing
+Real Godot runs here: download the Linux build if it's missing
+(`curl -L -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip`,
+unzip to `/usr/local/bin/godot`), then:
+- `godot --headless --path . --quit-after 300` (the menu loads with no script errors), and
+- `godot --headless --path . res://tests/clicker_smoke_test.tscn` (new career, 13 months, save,
+  every tab; prints timings and PASS).
+`--check-only --script` on single files reports `AppState` missing (no autoloads); ignore that.
+Also still check statically:
 - No `var x := ...` where the value is untyped (for-each variables over untyped arrays,
   dictionary values, `min`/`max`): give the type (`var x: bool = ...`) or cast. This broke v12.
 - No `_calls` to functions that don't exist; tabs only, no space indentation; balanced brackets.

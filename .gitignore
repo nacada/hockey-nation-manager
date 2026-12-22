@@ -1,7 +1,7 @@
 # Godot 4: the editor's cache is rebuilt on import.
-.godot/
-*.translation
-export_presets.cfg
 # OS clutter
+*.translation
 .DS_Store
+.godot/
 Thumbs.db
+export_presets.cfg
