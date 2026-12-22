@@ -60,5 +60,25 @@ func _ready() -> void:
 		_home._on_tab(tab)
 		await get_tree().process_frame
 	print("tabs rendered")
+	# Load the save back in a fresh screen and play a month from it.
+	_home._save_full()
+	_home.queue_free()
+	await get_tree().process_frame
+	AppState.begin_load_game(path)
+	var l0 := Time.get_ticks_msec()
+	_home = load("res://scenes/ui/game_home.tscn").instantiate()
+	add_child(_home)
+	while not _home._game_root.visible:
+		await get_tree().process_frame
+		if Time.get_ticks_msec() - l0 > 300000:
+			print("FAIL: save never loaded")
+			get_tree().quit(1)
+			return
+	print("load: %.1f s, %d players" % [(Time.get_ticks_msec() - l0) / 1000.0, _home._pool.size()])
+	_home._play_one_month()
+	for tab in ["store", "squad", "team", "world", "news", "menu"]:
+		_home._on_tab(tab)
+		await get_tree().process_frame
+	print("played a month after loading")
 	print("PASS")
 	get_tree().quit(0)

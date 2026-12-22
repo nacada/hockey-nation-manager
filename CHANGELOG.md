@@ -20,6 +20,8 @@ editor); "untested" means it passed static checks only.
   The senior lineup gives its full income bonus, U20 a quarter, U18 15%, U16 10%.
 - Recruit pop-ups now include 15-year-olds (for the U16s), and unlocked prospects join your
   collection and drop into an open lineup spot too.
+- Fixed: loading a clicker career crashed ("Invalid access to key 'list'") because the save stores
+  the unused coach and federation data as empty. Found with the new load-and-play test.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.

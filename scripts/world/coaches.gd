@@ -32,7 +32,8 @@ static var _dev: Dictionary = {}
 
 
 static func data(world: Dictionary) -> Dictionary:
-	if not world.has("coaches"):
+	# A save can hold an empty {} here (careers that never hired), so check for the list too.
+	if not world.has("coaches") or not (world["coaches"] as Dictionary).has("list"):
 		world["coaches"] = {"list": [], "next_id": 1}
 	return world["coaches"]
 

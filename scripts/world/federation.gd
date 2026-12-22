@@ -27,7 +27,7 @@ const TITLES := {"worlds": "World Championship", "wjc": "World Juniors", "u18_wo
 
 
 static func data(world: Dictionary) -> Dictionary:
-	if not world.has("federation"):
+	if not world.has("federation") or not (world["federation"] as Dictionary).has("balance"):
 		world["federation"] = {"balance": 0.0, "started": false, "plan": {}, "income": {}, "spending": {}, "history": [],
 			"confidence": START_CONFIDENCE, "goals": [], "log": [], "season": {"prestige": 0.0, "exposure": 0.0}}
 	return world["federation"]
