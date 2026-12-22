@@ -5,3 +5,4 @@
 .godot/
 Thumbs.db
 export_presets.cfg
+tests/out/

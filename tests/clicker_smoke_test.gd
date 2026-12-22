@@ -44,6 +44,18 @@ func _ready() -> void:
 	var feed: Array = _home._ck.get("feed", [])
 	for e in feed.slice(maxi(0, feed.size() - 8), feed.size()):
 		print("  news: %s" % String((e as Dictionary).get("text", "")))
+	# Collect players into the lineups and draw every squad page.
+	var got := 0
+	for p in _home._pool:
+		if p.sporting_nation() == nation and got < 40:
+			_home._collect(p)
+			got += 1
+	_home._on_tab("squad")
+	for g in ["u16", "u18", "u20", "senior"]:
+		_home._squad_group = g
+		_home._on_autofill()
+		await get_tree().process_frame
+	print("squad: %d collected, income x%.2f, lineups %s" % [got, float(_home._ck.get("squad_mult", 1.0)), str(_home._ck.get("squad_mults", {}))])
 	for tab in ["store", "squad", "team", "world", "news", "menu"]:
 		_home._on_tab(tab)
 		await get_tree().process_frame

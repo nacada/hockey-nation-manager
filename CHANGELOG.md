@@ -12,6 +12,14 @@ editor); "untested" means it passed static checks only.
   player cards) now scroll by swiping anywhere on them: before, buttons and panels swallowed the
   swipe so only the scrollbar worked. No scrollbar is shown any more. A swipe that scrolls the
   list doesn't count as a tap, so you won't buy a building or start a nation by accident.
+- **Squad tab, EA NHL style.** A U16 / U18 / U20 / Senior bar across the top, each with its own
+  lineup from your collected players who are young enough. Lines are square player boxes, LW - C - RW
+  with the next line below, then the three D pairs and two goalies: each box shows the player's
+  pixel portrait, "Z. HYMAN"-style name and position | rating in that slot (orange when he's out of
+  position, + for an empty slot). Tap a box to pick or swap; Auto-fill and Clear work per lineup.
+  The senior lineup gives its full income bonus, U20 a quarter, U18 15%, U16 10%.
+- Recruit pop-ups now include 15-year-olds (for the U16s), and unlocked prospects join your
+  collection and drop into an open lineup spot too.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.
