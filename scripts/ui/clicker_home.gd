@@ -1573,11 +1573,16 @@ func _render_squad() -> void:
 	_body.add_child(_box_row([18, 19], players, ids, box))
 	_body.add_child(_label("%d of your players can play %s. Players pop up on the puck screen now and then: tap them before they skate off." % [collected.size(), _squad_name(group)], 16, INK_DIM, true))
 	collected.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
+	var in_lineup := _lineup_ids(group)
 	for p in collected.slice(0, mini(80, collected.size())):
-		var b := _row_button("%s   %s · %d · %d\n%s" % [p.get_full_name(), String(p.position), int(p.age), int(round(float(p.current_ability))), String(p.current_team_name)], 17)
-		b.custom_minimum_size = Vector2(0, 66)
-		b.pressed.connect(_show_card.bind(p))
-		_body.add_child(b)
+		# Condensed cards: tap or hold for the full card.
+		var pr := PlayerRow.new()
+		var where := in_lineup.find(int(p.id))
+		pr.setup(p, "%s · Age %d · %d" % [String(p.position), int(p.age), int(round(float(p.current_ability)))],
+			("in " + String(PuckEconomy.SLOT_NAMES[where])) if where >= 0 else "")
+		pr.tapped.connect(_open_card)
+		pr.held.connect(_open_card)
+		_body.add_child(pr)
 
 
 ## A centred row of square player boxes for these slots.
@@ -1676,10 +1681,49 @@ func _render_slot_picker(collected: Array) -> void:
 	ranked.sort_custom(func(a, b) -> bool: return float(a.current_ability) > float(b.current_ability))
 	_body.add_child(_label("AVAILABLE %sS (%d)" % [want, ranked.size()], 16, INK_DIM))
 	if ranked.is_empty():
-		_body.add_child(_label("None of your %s players at %s are free. Recruit more from the puck screen." % [_squad_name(_squad_group), want], 17, INK_DIM, true))
+		_body.add_child(_label("No free %s %ss yet: recruit more from the puck screen, or use someone out of position below." % [_squad_name(_squad_group), want], 16, INK_DIM, true))
 	for p in ranked:
 		var pr := PlayerRow.new()
 		pr.setup(p, _row_detail(p, slot))
+		pr.tapped.connect(_on_row_pick.bind(slot))
+		pr.held.connect(_open_card)
+		_body.add_child(pr)
+	# Out of position: other forwards for a forward spot, the other D side for a D spot.
+	var others: Array = []
+	var forwards := ["LW", "C", "RW"]
+	var defence := ["LD", "RD"]
+	for p in collected:
+		var pos := String(p.position)
+		if pos == want or ids.has(int(p.id)) or pos == "G" or want == "G":
+			continue
+		if (forwards.has(want) and forwards.has(pos)) or (defence.has(want) and defence.has(pos)):
+			others.append(p)
+	others.sort_custom(func(a, b) -> bool: return PuckEconomy.slot_rating(a, slot) > PuckEconomy.slot_rating(b, slot))
+	if not others.is_empty():
+		_body.add_child(_label("OUT OF POSITION (%d) · rated lower at %s" % [others.size(), want], 16, INK_DIM))
+	for p in others:
+		var pr := PlayerRow.new()
+		pr.setup(p, "%s · Age %d · %d  →  %d at %s" % [String(p.position), int(p.age), int(round(float(p.current_ability))),
+			int(round(PuckEconomy.slot_rating(p, slot))), want], "", Color(0.98, 0.66, 0.26))
+		pr.tapped.connect(_on_row_pick.bind(slot))
+		pr.held.connect(_open_card)
+		_body.add_child(pr)
+	# Already in another spot of this lineup: picking one swaps the two.
+	var elsewhere: Array = []
+	for p in collected:
+		var where := ids.find(int(p.id))
+		if where < 0 or where == slot:
+			continue
+		var pos := String(p.position)
+		if pos == want or (want != "G" and pos != "G" and ((forwards.has(want) and forwards.has(pos)) or (defence.has(want) and defence.has(pos)))):
+			elsewhere.append(p)
+	elsewhere.sort_custom(func(a, b) -> bool: return PuckEconomy.slot_rating(a, slot) > PuckEconomy.slot_rating(b, slot))
+	if not elsewhere.is_empty():
+		_body.add_child(_label("IN ANOTHER SPOT (%d) · tap to swap" % elsewhere.size(), 16, INK_DIM))
+	for p in elsewhere:
+		var pr := PlayerRow.new()
+		pr.setup(p, "%s · Age %d · %d  →  %d at %s" % [String(p.position), int(p.age), int(round(float(p.current_ability))),
+			int(round(PuckEconomy.slot_rating(p, slot))), want], "now " + String(PuckEconomy.SLOT_NAMES[ids.find(int(p.id))]))
 		pr.tapped.connect(_on_row_pick.bind(slot))
 		pr.held.connect(_open_card)
 		_body.add_child(pr)
@@ -1727,26 +1771,37 @@ func _assign(slot: int, id: int) -> void:
 	_render_tab()
 
 
-## Best player for each slot: goalies, then defence, centres, wings.
+## Fills the lineup: first every spot with the best player of exactly that position, then the
+## spots still open with the best fit out of position (never a skater in goal or a goalie out).
 func _on_autofill() -> void:
 	var ids: Array = []
 	ids.resize(PuckEconomy.SLOTS.size())
 	ids.fill(-1)
 	var used := {}
 	var collected := _collected_players(_squad_group)
-	for slot in [18, 19, 12, 13, 14, 15, 16, 17, 1, 4, 7, 10, 0, 2, 3, 5, 6, 8, 9, 11]:
-		var best = null
-		var best_r := 0.0
-		for p in collected:
-			if used.has(int(p.id)):
+	var order := [18, 19, 12, 13, 14, 15, 16, 17, 1, 4, 7, 10, 0, 2, 3, 5, 6, 8, 9, 11]
+	for exact_pass in [true, false]:
+		for slot in order:
+			if int(ids[int(slot)]) >= 0:
 				continue
-			var r := PuckEconomy.slot_rating(p, int(slot))
-			if r > best_r:
-				best_r = r
-				best = p
-		if best != null:
-			used[int(best.id)] = true
-			ids[int(slot)] = int(best.id)
+			var want := String(PuckEconomy.SLOTS[int(slot)])
+			var best = null
+			var best_r := 0.0
+			for p in collected:
+				if used.has(int(p.id)):
+					continue
+				var pos := String(p.position)
+				if (pos == "G") != (want == "G"):
+					continue
+				if exact_pass and pos != want:
+					continue
+				var r := PuckEconomy.slot_rating(p, int(slot))
+				if r > best_r:
+					best_r = r
+					best = p
+			if best != null:
+				used[int(best.id)] = true
+				ids[int(slot)] = int(best.id)
 	_set_lineup(_squad_group, ids)
 	_refresh_squad()
 	_render_tab()

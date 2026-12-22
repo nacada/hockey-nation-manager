@@ -40,6 +40,13 @@ editor); "untested" means it passed static checks only.
   studs). New symbols: Burner wings, Creator a brain, Heavyweight a fist, Big Save a brick wall,
   Board Battler the glass and boards, Quick Hands a fast puck, Bulldozer a bulldozer.
 - **Power Driver is now Bulldozer** (too close to Net Driver); saves keep it.
+- **Slot picker never comes up empty:** free players of that position first, then OUT OF POSITION
+  (other forwards for a forward spot, the other D side for a D spot, rated lower) and IN ANOTHER
+  SPOT (players already in this lineup: tap to swap). All as condensed cards with faces and badges.
+- **Collection list on the Squad tab** is now condensed cards too (face, badges, "in L1 LW"); tap or
+  hold for the full card.
+- **Auto-fill fixed:** fills each spot with the best player of exactly that position first, then open
+  spots out of position; never puts a skater in goal or a goalie out.
 
 ## v18 (2026-12-19)
 **Puck Clicker.** The game is now a clicker built on the same world: the management screens are gone.

@@ -17,7 +17,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	var got := 0
 	for p in _home._pool:
-		if p.sporting_nation() == nation and got < 90:
+		if p.sporting_nation() == nation and got < (int(OS.get_environment("COUNT")) if OS.get_environment("COUNT") != "" else 90):
 			_home._collect(p)
 			got += 1
 	var page := OS.get_environment("PAGE")
